@@ -2,6 +2,8 @@
 
 공개 주소: [Classroom Live 포트폴리오](https://breadhun0814.github.io/classroom-live-java/)
 
+2026-11-30: [화면 공유·화상 통화 예시 확장](MEDIA_DEMO_2026-11-30.md). 발표 자료·코드·업무 보드와 가상 참여자의 통화 조작을 브라우저에서 체험할 수 있습니다.
+
 후속 개선: [사이트 전체 점검·Windows 빠른 시작](AUDIT_INSTALL_2026-11-27.md). 설치 안내는 `install.html`, 다국어 수동 안내는 `START_HERE.html`로 나눴습니다.
 
 ## 구성

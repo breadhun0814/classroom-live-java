@@ -3,6 +3,7 @@ const {JSDOM}=require('jsdom');const root=path.join(__dirname,'..');
 (async()=>{
  const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://example.github.io/classroom/',runScripts:'outside-only'}),w=dom.window;
  w.matchMedia=()=>({addEventListener(){}});let copied='';w.navigator.clipboard={writeText:async text=>{copied=text;}};
+ w.navigator.mediaDevices={getUserMedia(){throw Error('Demo must not capture camera or microphone');},getDisplayMedia(){throw Error('Demo must not capture screen');}};
  w.eval(fs.readFileSync(path.join(root,'portfolio.js'),'utf8'));const $=id=>w.document.getElementById(id),click=id=>$(id).click();
  const submit=id=>$(id).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
  click('tab-room');$('demo-room-code').value='BAD';$('demo-room-password').value='BAD';submit('demo-room-form');assert.equal($('demo-room-code').getAttribute('aria-invalid'),'true');assert($('room-next').hidden);
@@ -23,8 +24,23 @@ const {JSDOM}=require('jsdom');const root=path.join(__dirname,'..');
  click('demo-call-share');assert($('demo-call-float-status').hidden);assert($('demo-call-shared-code').hidden);assert(!$('demo-call-teacher').hidden);
  click('demo-call-share');assert(!$('demo-call-shared-code').hidden);
  click('demo-call-leave');assert(!$('demo-call-shared-code').hidden);assert($('demo-call-teacher').hidden);assert.equal($('demo-call-mic').getAttribute('aria-pressed'),'false');
+ // Sharing examples cover each source, page limits, viewer mode and call handoff.
+ click('tab-share');assert($('demo-share-to-call').disabled);click('demo-share-prev');assert.match($('demo-share-page-label').textContent,/1 \/ 3/);
+ click('demo-share-start');assert(!$('demo-share-audience').hidden);click('demo-share-view');assert.match($('demo-share-state').textContent,/시청자 A/);
+ click('demo-share-next');click('demo-share-next');assert($('demo-share-next').disabled);assert.match($('demo-slide-title').textContent,/회의가 끝난/);
+ w.document.querySelector('[data-share-source="code"]').click();assert(!$('demo-share-code').hidden);assert.match($('demo-share-code-text').textContent,/int sum/);click('demo-share-next');assert.match($('demo-share-code-text').textContent,/isValid/);
+ w.document.querySelector('[data-share-source="board"]').click();click('demo-share-next');assert.equal($('demo-board-task').textContent,'검색 기능 점검');
+ w.document.querySelector('[data-preset="low"]').click();assert.match($('preset-description').textContent,/720p · 15fps/);
+ click('demo-share-to-call');assert(!$('pane-call').hidden);assert.match($('demo-call-shared-code').textContent,/검색 기능 점검/);
+ click('demo-call-share');assert($('demo-share-audience').hidden);click('demo-call-share');assert(!$('demo-share-audience').hidden);
+ $('demo-call-camera-device').value='usb';$('demo-call-camera-device').dispatchEvent(new w.Event('change'));assert.match($('demo-call-device-status').textContent,/USB 웹캠/);
+ click('demo-call-join');click('demo-call-mute-presenter');click('demo-call-reconnect');assert.equal($('demo-call-mute-presenter').getAttribute('aria-pressed'),'true');assert.match($('demo-call-status').textContent,/재연결 예시 1회/);
+ click('demo-call-speaker');assert.match($('demo-call-speaker-status').textContent,/참여자 A/);click('demo-call-hand');assert(!$('demo-call-hand-status').hidden);click('demo-call-leave');assert($('demo-call-hand-status').hidden);
+ click('tab-share');click('demo-share-stop');assert($('demo-share-audience').hidden);assert.equal($('demo-share-view').getAttribute('aria-pressed'),'false');assert($('demo-share-to-call').disabled);
  click('tab-share');w.document.querySelector('[data-preset=motion]').click();click('tab-admin');w.document.querySelector('[data-suspend]').click();click('reset-demo');
  assert.equal($('demo-messages').children.length,3);assert.equal($('demo-messages').querySelectorAll('.mine').length,0);assert.equal(w.document.querySelector('[data-preset=text]').getAttribute('aria-pressed'),'true');assert.equal($('demo-room-code').value,'');assert($('room-next').hidden);assert.equal(w.document.querySelector('[data-suspend]').getAttribute('aria-pressed'),'false');
+ assert.equal($('demo-share-page-label').textContent,'팀 발표 · 1 / 3');assert($('demo-share-audience').hidden);assert($('demo-call-hand-status').hidden);assert.equal($('demo-call-mute-presenter').getAttribute('aria-pressed'),'false');
+ assert.equal($('demo-call-camera-device').value,'laptop');
  $('demo-message').dispatchEvent(new w.CompositionEvent('compositionstart'));$('demo-message').value='조합 중';submit('demo-chat-form');assert.equal($('demo-messages').children.length,3);$('demo-message').dispatchEvent(new w.CompositionEvent('compositionend'));submit('demo-chat-form');assert.equal($('demo-messages').children.length,4);
  $('demo-message').value='<img src=x onerror=alert(1)>';submit('demo-chat-form');assert.equal($('demo-messages').querySelectorAll('img').length,0);
  for(const file of ['index.html','install.html']){const doc=new JSDOM(fs.readFileSync(path.join(root,file),'utf8')).window.document;for(const element of doc.querySelectorAll('[src],a[href],link[href]')){const url=element.getAttribute('src')||element.getAttribute('href');if(url.startsWith('#'))assert(doc.getElementById(url.slice(1)),url);else if(url.startsWith('./'))assert(fs.existsSync(path.join(root,url.split('?')[0])),file+': '+url);}}

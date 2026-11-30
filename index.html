@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#16234a">
   <meta name="description" content="Java HTTPS 서버와 WebRTC로 만든 내부망 화면 공유·화상 통화·코드 채팅 프로젝트. 실제 화면, 예시 체험, 기술 설계와 검증 결과를 소개합니다.">
-  <meta name="portfolio-version" content="2026-11-27-responsive1">
+  <meta name="portfolio-version" content="2026-11-30-media1">
   <meta property="og:title" content="Classroom Live · 같은 화면을 보며 함께 작업하기">
   <meta property="og:description" content="회의, 발표, 스터디를 위한 내부망 화면 공유·화상 통화·코드 채팅 도구">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://breadhun0814.github.io/classroom-live-java/docs/assets/collaboration-room-latest.png?v=final-20261127">
   <link rel="icon" type="image/svg+xml" href="./portfolio-icon.svg?v=20261127-responsive1">
-  <link rel="stylesheet" href="./portfolio.css?v=usability-portfolio1">
+  <link rel="stylesheet" href="./portfolio.css?v=20261130-media1">
   <link rel="canonical" href="https://breadhun0814.github.io/classroom-live-java/">
-  <script defer src="./portfolio.js?v=usability-portfolio2"></script>
+  <script defer src="./portfolio.js?v=20261130-media1"></script>
   <title>Classroom Live · 화면 공유·화상 통화</title>
 </head>
 <body>
@@ -103,7 +103,7 @@
       <div class="container">
         <div class="section-head">
           <div><p class="eyebrow">직접 둘러보기</p><h2 id="demo-heading">협업 공간을 먼저 경험해 보세요.</h2></div>
-          <p>아래는 예시 UI입니다. 실제 계정이나 서버에 연결되지 않습니다.</p>
+          <p>자료를 골라 공유하고, 통화 입장과 기기 조작까지 체험해 보세요. 실제 장치나 서버에는 연결하지 않습니다.</p>
         </div>
         <div id="demo-tabs" class="demo-tabs" role="tablist" aria-label="체험할 기능">
           <button id="tab-room" type="button" role="tab" aria-selected="true" aria-controls="pane-room" data-step="0">비밀번호 방</button>
@@ -138,51 +138,73 @@
 }</pre>
                 <div class="demo-controls"><button id="copy-code" type="button">예시 코드 복사</button></div>
               </div>
-              <div id="pane-share" class="demo-pane" role="tabpanel" aria-labelledby="tab-share" data-demo-pane="2" tabindex="0" hidden>
-                <svg aria-hidden="true" style="color:#a8bcff;width:30px;height:30px;margin-bottom:18px"><use href="#i-screen"/></svg><h3>내용에 맞춘 공유 설정</h3><p>글자를 선명하게 보거나, 움직임을 우선하도록<br>설정하는 프리셋을 제공합니다.</p>
-                <div class="demo-controls"><button type="button" data-preset="text" aria-pressed="true">글자 선명하게</button><button type="button" data-preset="motion" aria-pressed="false">영상 부드럽게</button></div>
-                <p id="preset-description" class="demo-notice" role="status">글자 프리셋 예시: 원본 해상도 · 30fps · 해상도 유지 우선</p><p class="demo-notice">설정 예시입니다. 이 체험에서는 화면을 캡처하지 않습니다.</p>
+              <div id="pane-share" class="demo-pane media-pane" role="tabpanel" aria-labelledby="tab-share" data-demo-pane="2" tabindex="0" hidden>
+                <div class="media-heading"><div><span class="media-kicker">화면 공유 시나리오</span><h3>자료를 고르고, 함께 살펴보세요.</h3></div><span class="media-example">합성 화면 예시</span></div>
+                <p>팀 발표, 코드 리뷰, 업무 현황 중 공유할 자료를 선택하세요. 공유를 시작하면 시청자에게 보이는 화면도 확인할 수 있습니다.</p>
+                <div class="source-choices" role="group" aria-label="공유할 예시 자료">
+                  <button type="button" data-share-source="slides" aria-pressed="true"><svg aria-hidden="true"><use href="#i-screen"/></svg><strong>팀 발표</strong><span>프로젝트 소개 자료</span></button>
+                  <button type="button" data-share-source="code" aria-pressed="false"><svg aria-hidden="true"><use href="#i-code"/></svg><strong>코드 리뷰</strong><span>Java 코드와 실행 결과</span></button>
+                  <button type="button" data-share-source="board" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sliders"/></svg><strong>업무 현황</strong><span>진행 상황 보드</span></button>
+                </div>
+                <div class="share-toolbar"><span id="demo-share-state" role="status">공유 전 미리보기</span><button id="demo-share-view" type="button" aria-pressed="false" disabled>시청자 시점 보기</button></div>
+                <div id="demo-share-preview" class="shared-preview" data-source="slides">
+                  <div class="sample-window-bar"><span id="demo-share-window-title">팀 발표 · 프로젝트 소개</span><span>예시 자료</span></div>
+                  <div id="demo-share-slides" class="sample-slide"><span class="sample-label">TEAM WORKSPACE</span><h4 id="demo-slide-title">같은 화면에서 시작하는 협업</h4><p id="demo-slide-summary">자료를 함께 보고, 질문을 바로 나누는 팀 회의</p><div class="sample-pillars"><span id="demo-slide-point-a">자료 공유</span><span id="demo-slide-point-b">실시간 대화</span><span id="demo-slide-point-c">다음 작업 정리</span></div><span class="sample-page" id="demo-slide-page">01 / 03</span></div>
+                  <div id="demo-share-code" class="sample-code" hidden><div class="sample-file">Review.java <span>Java · 예시</span></div><pre id="demo-share-code-text">int sum(int a, int b) {
+    return a + b;
+}</pre><div id="demo-share-code-result" class="sample-console">실행 결과 · sum(3, 5) = 8</div></div>
+                  <div id="demo-share-board" class="sample-board" hidden><h4>팀 작업 현황</h4><p>이번 주 함께 확인할 작업 · 합성 데이터</p><div class="sample-board-grid"><div><strong>준비</strong><span>다음 발표 자료</span><span>새 요구사항 정리</span></div><div><strong>진행 중</strong><span id="demo-board-task">로그인 화면 검토</span></div><div><strong>완료</strong><span id="demo-board-done">프로젝트 환경 준비</span></div></div></div>
+                </div>
+                <div class="sample-navigation"><span id="demo-share-page-label">프로젝트 소개 · 1 / 3</span><div><button id="demo-share-prev" type="button" aria-label="이전 예시 내용">이전 내용</button><button id="demo-share-next" type="button" aria-label="다음 예시 내용">다음 내용</button></div></div>
+                <div class="share-audience" id="demo-share-audience" hidden><span class="audience-icon" aria-hidden="true">A</span><span><strong>시청자 A · 예시 연결</strong><span id="demo-share-viewer-description">발표자가 선택한 자료를 같은 내용으로 보고 있습니다.</span></span><span class="audience-count">시청자 2명</span></div>
+                <div class="demo-controls share-main-actions"><button id="demo-share-start" class="media-primary" type="button">예시 화면 공유 시작</button><button id="demo-share-stop" type="button" hidden>예시 공유 종료</button><button id="demo-share-to-call" type="button">공유하며 통화 예시 보기</button></div>
+                <div class="media-settings"><strong>내용에 맞춘 화질 설정</strong><div class="demo-controls"><button type="button" data-preset="text" aria-pressed="true">글자 선명하게</button><button type="button" data-preset="motion" aria-pressed="false">영상 부드럽게</button><button type="button" data-preset="low" aria-pressed="false">느린 연결용</button></div><p id="preset-description" class="demo-notice" role="status">글자 프리셋 예시: 원본 해상도 · 30fps · 해상도 유지 우선</p></div>
+                <p class="media-disclaimer">이 페이지에서는 미리 만든 자료만 표시합니다. 실제 화면 캡처·영상 전송·연결 품질 측정은 하지 않습니다.</p>
               </div>
               <div id="pane-admin" class="demo-pane" role="tabpanel" aria-labelledby="tab-admin" data-demo-pane="3" tabindex="0" hidden>
                 <h3>운영자에게 필요한 관리</h3><p>예시 회원의 이용 정지와 복구를 눌러 보세요.</p>
                 <div class="admin-list"><div class="admin-row"><span>공유자 · 관리자</span><span>관리자 계정</span></div><div class="admin-row"><span>참여자 A · 예시 회원</span><button type="button" data-suspend aria-pressed="false" aria-label="예시 참여자 A 이용 상태 변경">이용 정지</button></div><div class="admin-row"><span>참여자 B · 예시 회원</span><button type="button" data-suspend aria-pressed="false" aria-label="예시 참여자 B 이용 상태 변경">이용 정지</button></div></div>
               </div>
-              <div id="pane-call" class="demo-pane" role="tabpanel" aria-labelledby="tab-call" data-demo-pane="4" tabindex="0" hidden>
-                <h3>화면을 보면서 화상 통화</h3>
+              <div id="pane-call" class="demo-pane media-pane" role="tabpanel" aria-labelledby="tab-call" data-demo-pane="4" tabindex="0" hidden>
+                <div class="media-heading"><div><span class="media-kicker">팀 회의 시나리오</span><h3>자료를 보며, 얼굴을 보며.</h3></div><span class="media-example">합성 참여자 예시</span></div>
                 <p>예시 화면에서 통화 입장과 기기 조작을 연습할 수 있습니다. 실제 카메라와 마이크는 사용하지 않습니다.</p>
+                <div class="demo-device-settings"><label for="demo-call-camera-device">카메라 예시<select id="demo-call-camera-device"><option value="laptop">노트북 기본 카메라</option><option value="usb">USB 웹캠</option></select></label><label for="demo-call-mic-device">마이크 예시<select id="demo-call-mic-device"><option value="headset">헤드셋 마이크</option><option value="laptop">노트북 마이크</option></select></label></div>
+                <div class="call-entry"><div><strong id="demo-call-phase">입장 전 기기 미리보기</strong><span>카메라·마이크를 끈 채로 듣기만 참여할 수도 있습니다.</span></div><button id="demo-call-join" class="media-primary" type="button">듣기만 참여</button><button id="demo-call-leave" type="button" hidden>통화 나가기</button></div>
                 <div class="demo-call-stage">
                   <div class="demo-call-screen">
-                    <strong>발표자 공유 화면</strong>
+                    <strong id="demo-call-screen-title">발표자 공유 화면 · 코드 리뷰</strong><span class="call-screen-badge">공유와 통화를 함께</span>
                     <pre id="demo-call-shared-code" class="demo-code">int sum(int a, int b) {
     return a + b;
-}</pre>
+}</pre><p id="demo-call-screen-empty" hidden>공유가 종료되었습니다. 통화는 그대로 이어집니다.</p>
                   </div>
                   <div class="demo-call-people">
                     <div class="demo-call-person">
-                      <span class="demo-call-avatar" aria-hidden="true">나</span>
+                      <span class="demo-call-avatar portrait portrait-self" aria-hidden="true"><i></i></span>
                       <strong>나</strong>
                       <span id="demo-call-preview">카메라 꺼짐</span>
                     </div>
                     <div id="demo-call-teacher" class="demo-call-person" hidden>
-                      <span class="demo-call-avatar demo-call-avatar-teacher" aria-hidden="true">김</span>
+                      <span class="demo-call-avatar demo-call-avatar-teacher portrait portrait-presenter" aria-hidden="true"><i></i></span>
                       <strong>발표자</strong>
-                      <span>예시 참여자</span>
+                      <span id="demo-call-presenter-state">발언 중 · 예시</span>
                     </div>
+                    <div id="demo-call-colleague" class="demo-call-person" hidden><span class="demo-call-avatar portrait portrait-colleague" aria-hidden="true"><i></i></span><strong>참여자 A</strong><span id="demo-call-colleague-state">듣는 중 · 예시</span></div>
                   </div>
                 </div>
+                <div class="call-conversation"><strong id="demo-call-speaker-status" role="status">입장하면 참여자 예시가 표시됩니다.</strong><p id="demo-call-transcript">발표자는 공유 화면을 보면서 코드를 설명하고, 참여자는 음성이나 채팅으로 질문합니다.</p></div>
                 <div class="demo-controls">
                   <button id="demo-call-share" type="button" aria-pressed="true">예시 화면 공유 중지</button>
                   <button id="demo-call-float" type="button" aria-pressed="false">작은 창 예시</button>
                   <button id="demo-call-camera" type="button" aria-pressed="false">카메라 켜기</button>
                   <button id="demo-call-mic" type="button" aria-pressed="false">마이크 켜기</button>
-                  <button id="demo-call-join" type="button">듣기만 참여</button>
                   <button id="demo-call-hand" type="button" aria-pressed="false">손들기</button>
-                  <button id="demo-call-leave" type="button" hidden>통화 나가기</button>
                 </div>
+                <div class="demo-controls call-detail-actions"><button id="demo-call-speaker" type="button" disabled>다음 발언 예시</button><button id="demo-call-mute-presenter" type="button" aria-pressed="false" disabled>발표자 소리 끄기</button><button id="demo-call-reconnect" type="button" disabled>통화 재연결 예시</button></div>
+                <p id="demo-call-device-status" class="demo-notice" role="status">선택한 기기는 예시이며 실제 장치에 접근하지 않습니다.</p>
                 <p id="demo-call-float-status" class="demo-notice" hidden>공유 화면을 작게 배치한 예시입니다. 실제 앱은 브라우저의 별도 작은 창에서 재생합니다.</p>
                 <p id="demo-call-share-status" class="demo-notice" role="status">발표자 화면 공유 중</p>
                 <p id="demo-call-hand-status" class="demo-notice" role="status" hidden>내가 손을 들었습니다.</p>
-                <p id="demo-call-status" class="demo-notice" role="status">입장할 때 사용할 기기를 선택하세요.</p>
+                <p id="demo-call-status" class="demo-notice" role="status">입장할 때 사용할 기기를 선택하세요.</p><p class="media-disclaimer">인물은 가상 아바타이며 발언·음소거·재연결은 상태 변화 예시입니다. 실제 카메라·마이크·음성 재생·서버 연결은 사용하지 않습니다.</p>
               </div>
             </div>
             <aside class="demo-chat" aria-labelledby="demo-chat-title">
