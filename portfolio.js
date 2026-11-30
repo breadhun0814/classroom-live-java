@@ -70,7 +70,7 @@
     $('demo-board-task').textContent=['로그인 화면 검토','검색 기능 점검','다음 배포 준비'][shareDemo.page];
     $('demo-board-done').textContent=['프로젝트 환경 준비','로그인 화면 검토','검색 기능 점검'][shareDemo.page];
     $('demo-share-page-label').textContent=labels[shareDemo.source].split(' · ')[0]+' · '+(shareDemo.page+1)+' / 3';
-    $('demo-share-prev').disabled=shareDemo.page===0;$('demo-share-next').disabled=shareDemo.page===2;
+    $('demo-share-prev').setAttribute('aria-disabled',String(shareDemo.page===0));$('demo-share-next').setAttribute('aria-disabled',String(shareDemo.page===2));
     $('demo-share-state').textContent=shareDemo.active?(shareDemo.viewer?'시청자 A 시점 · 예시 수신 중':'발표자 시점 · 예시 공유 중'):'공유 전 미리보기';
     $('demo-share-start').disabled=shareDemo.active;$('demo-share-start').textContent=shareDemo.active?'예시 화면 공유 중':'예시 화면 공유 시작';
     $('demo-share-stop').hidden=!shareDemo.active;$('demo-share-audience').hidden=!shareDemo.active;
@@ -78,15 +78,16 @@
     $('demo-share-view').disabled=!shareDemo.active;$('demo-share-view').setAttribute('aria-pressed',String(shareDemo.viewer));
     $('demo-share-view').textContent=shareDemo.viewer?'발표자 시점 보기':'시청자 시점 보기';
     $('demo-share-viewer-description').textContent=labels[shareDemo.source]+' · '+(shareDemo.page+1)+'번째 내용을 함께 보고 있습니다.';
-    if(demoCall.linked){demoCall.sharing=shareDemo.active;demoCall.sharedSource=shareDemo.source;demoCall.sharedPage=shareDemo.page;if(!shareDemo.active)demoCall.floating=false;renderDemoCall();}
+    if(!shareDemo.active)demoCall.floating=false;
+    renderDemoCall();
   }
   document.querySelectorAll('[data-share-source]').forEach(b=>b.addEventListener('click',()=>{shareDemo.source=b.dataset.shareSource;shareDemo.page=0;renderShareDemo();}));
   $('demo-share-start').addEventListener('click',()=>{shareDemo.active=true;renderShareDemo();$('demo-share-stop').focus();});
   $('demo-share-stop').addEventListener('click',()=>{shareDemo.active=false;shareDemo.viewer=false;renderShareDemo();$('demo-share-start').focus();});
   $('demo-share-view').addEventListener('click',()=>{shareDemo.viewer=!shareDemo.viewer;renderShareDemo();});
-  for(const [direction,delta] of [['prev',-1],['next',1]])$('demo-share-'+direction).addEventListener('click',()=>{shareDemo.page=Math.max(0,Math.min(2,shareDemo.page+delta));renderShareDemo();});
-  $('demo-share-to-call').addEventListener('click',()=>{demoCall.linked=true;demoCall.sharing=shareDemo.active;demoCall.sharedSource=shareDemo.source;demoCall.sharedPage=shareDemo.page;renderDemoCall();activateStep(4,true);});
-  const demoCall = { joined: false, camera: false, mic: false, sharing: true, floating: false, hand: false, speaker:0, muted:false, reconnects:0, sharedSource:'code',sharedPage:0, linked:false };
+  for(const [direction,delta] of [['prev',-1],['next',1]])$('demo-share-'+direction).addEventListener('click',()=>{if($('demo-share-'+direction).getAttribute('aria-disabled')==='true')return;shareDemo.page=Math.max(0,Math.min(2,shareDemo.page+delta));renderShareDemo();});
+  $('demo-share-to-call').addEventListener('click',()=>activateStep(4,true));
+  const demoCall = { joined: false, camera: false, mic: false, floating: false, hand: false, speaker:0, muted:false, reconnects:0 };
   function renderDemoCall() {
     if(!demoCall.mic&&demoCall.speaker===2)demoCall.speaker=0;
     for (const [kind, label] of [['camera', '카메라'], ['mic', '마이크']]) {
@@ -94,20 +95,22 @@
       button.setAttribute('aria-pressed', String(demoCall[kind]));
       button.textContent = label + (demoCall[kind] ? ' 끄기' : ' 켜기');
     }
-    $('demo-call-shared-code').hidden = !demoCall.sharing;
-    $('demo-call-screen-empty').hidden = demoCall.sharing;
-    $('demo-call-shared-code').parentElement.classList.toggle('is-stopped',!demoCall.sharing);
-    const callSource=demoCall.sharedSource,callPage=demoCall.sharedPage;
+    $('demo-call-shared-code').hidden = !shareDemo.active;
+    $('demo-call-screen-empty').hidden = shareDemo.active;
+    $('demo-call-screen-empty').textContent=demoCall.joined?'현재 공유 중인 자료가 없습니다. 통화는 계속됩니다.':'화면 공유 탭에서 자료를 고르거나 예시 화면 공유 시작을 눌러 보세요.';
+    $('demo-call-share-badge').textContent=shareDemo.active?'공유와 통화를 함께':'자료 공유 대기';
+    $('demo-call-shared-code').parentElement.classList.toggle('is-stopped',!shareDemo.active);
+    const callSource=shareDemo.source,callPage=shareDemo.page;
     $('demo-call-screen-title').textContent='발표자 공유 화면 · '+({code:'코드 리뷰',slides:'팀 발표',board:'업무 현황'}[callSource]);
     $('demo-call-shared-code').textContent=callSource==='code'?codeExamples[callPage][0]:callSource==='slides'?slides[callPage].title+'\n\n'+slides[callPage].points.join(' · '):'팀 작업 현황\n\n진행 중 · '+['로그인 화면 검토','검색 기능 점검','다음 배포 준비'][callPage]+'\n완료 · '+['프로젝트 환경 준비','로그인 화면 검토','검색 기능 점검'][callPage];
-    $('demo-call-float').disabled = !demoCall.sharing;
+    $('demo-call-float').disabled = !shareDemo.active;
     $('demo-call-float').setAttribute('aria-pressed', String(demoCall.floating));
     $('demo-call-float').textContent = demoCall.floating ? '작은 창 예시 닫기' : '작은 창 예시';
     $('demo-call-float-status').hidden = !demoCall.floating;
     $('demo-call-shared-code').parentElement.classList.toggle('demo-call-screen-small', demoCall.floating);
-    $('demo-call-share').setAttribute('aria-pressed', String(demoCall.sharing));
-    $('demo-call-share').textContent = demoCall.sharing ? '예시 화면 공유 중지' : '예시 화면 공유 시작';
-    $('demo-call-share-status').textContent = demoCall.sharing ? '발표자 화면 공유 중' : '예시 화면 공유 중지됨';
+    $('demo-call-share').setAttribute('aria-pressed', String(shareDemo.active));
+    $('demo-call-share').textContent = shareDemo.active ? '예시 화면 공유 중지' : '예시 화면 공유 시작';
+    $('demo-call-share-status').textContent = shareDemo.active ? '발표자 화면 공유 중' : '예시 화면 공유 대기';
     $('demo-call-hand').setAttribute('aria-pressed',String(demoCall.hand));
     $('demo-call-hand').textContent=demoCall.hand?'손 내리기':'손들기';
     $('demo-call-hand-status').hidden=!demoCall.hand;
@@ -123,7 +126,7 @@
     $('demo-call-status').textContent = demoCall.joined
       ? '예시 통화 연결됨 · 카메라 ' + (demoCall.camera ? '켜짐' : '꺼짐') + ' · 마이크 ' + (demoCall.mic ? '켜짐' : '꺼짐')
       : '입장할 때 사용할 기기를 선택하세요.';
-    $('demo-call-phase').textContent=demoCall.joined?'チーム会議に参加中':'입장 전 기기 미리보기';
+    if(demoCall.joined&&demoCall.reconnects)$('demo-call-status').textContent+=' · 재연결 예시 '+demoCall.reconnects+'회 완료 (기기·음소거 설정 유지)';
     $('demo-call-phase').textContent=demoCall.joined?'예시 팀 회의 참여 중':'입장 전 기기 미리보기';
     $('demo-call-preview').parentElement.classList.toggle('is-speaking',demoCall.joined&&demoCall.speaker===2&&demoCall.mic);
     $('demo-call-teacher').classList.toggle('is-speaking',demoCall.joined&&demoCall.speaker===0&&!demoCall.muted);
@@ -136,16 +139,15 @@
     const names=['발표자','참여자 A','나'];
     $('demo-call-speaker-status').textContent=!demoCall.joined?'입장하면 참여자 예시가 표시됩니다.':demoCall.speaker===0&&demoCall.muted?'발표자 소리를 내 화면에서 껐습니다.':names[demoCall.speaker]+' 발언 예시';
     const transcript=callSource==='code'?['발표자: 이 코드의 동작을 함께 검토해 보겠습니다. 공유 화면을 보면서 질문해 주세요.','참여자 A: 빈 값이 들어오는 경우도 확인해 볼까요? 코드와 질문을 채팅에 남기겠습니다.','나: 확인했습니다. 다음 예시 코드로 넘어가 함께 검토해 볼게요.']:['발표자: 공유한 자료를 함께 보면서 오늘 논의할 내용을 정리하겠습니다.','참여자 A: 다음 작업의 담당자와 일정도 함께 확인하면 좋겠습니다.','나: 확인했습니다. 결정한 내용을 채팅에도 정리하겠습니다.'];
-    $('demo-call-transcript').textContent=demoCall.joined?transcript[demoCall.speaker]:'발표자는 공유 화면을 보면서 코드를 설명하고, 참여자는 음성이나 채팅으로 질문합니다.';
+    $('demo-call-transcript').textContent=demoCall.joined?(shareDemo.active?transcript[demoCall.speaker]:'화면 공유는 대기 상태입니다. 통화로 논의를 이어가거나 예시 공유를 시작해 보세요.'):'발표자는 공유 화면을 보면서 코드를 설명하고, 참여자는 음성이나 채팅으로 질문합니다.';
   }
   for (const kind of ['camera', 'mic']) {
     $('demo-call-' + kind).addEventListener('click', () => { demoCall[kind] = !demoCall[kind]; renderDemoCall(); });
   }
   $('demo-call-share').addEventListener('click', () => {
-    demoCall.sharing = !demoCall.sharing;
-    if (!demoCall.sharing) demoCall.floating = false;
-    if(demoCall.linked){shareDemo.active=demoCall.sharing;if(!shareDemo.active)shareDemo.viewer=false;renderShareDemo();}
-    renderDemoCall();
+    shareDemo.active=!shareDemo.active;
+    if(!shareDemo.active)shareDemo.viewer=false;
+    renderShareDemo();
   });
   $('demo-call-hand').addEventListener('click', () => {
     demoCall.hand = !demoCall.hand;
@@ -156,7 +158,7 @@
     renderDemoCall();
   });
   function resetDemoCall() {
-    Object.assign(demoCall, { joined: false, camera: false, mic: false, sharing: true, floating: false, hand:false, speaker:0, muted:false, reconnects:0,sharedSource:'code',sharedPage:0,linked:false });
+    Object.assign(demoCall, { joined: false, camera: false, mic: false, floating: false, hand:false, speaker:0, muted:false, reconnects:0 });
     $('demo-call-camera-device').value='laptop';$('demo-call-mic-device').value='headset';
     $('demo-call-device-status').textContent='선택한 기기는 예시이며 실제 장치에 접근하지 않습니다.';
     renderDemoCall();
@@ -167,13 +169,13 @@
   });
   $('demo-call-speaker').addEventListener('click',()=>{demoCall.speaker=(demoCall.speaker+1)%(demoCall.mic?3:2);renderDemoCall();});
   $('demo-call-mute-presenter').addEventListener('click',()=>{demoCall.muted=!demoCall.muted;renderDemoCall();});
-  $('demo-call-reconnect').addEventListener('click',()=>{demoCall.reconnects++;renderDemoCall();$('demo-call-status').textContent+=' · 재연결 예시 '+demoCall.reconnects+'회 완료 (기기·음소거 설정 유지)';});
+  $('demo-call-reconnect').addEventListener('click',()=>{demoCall.reconnects++;renderDemoCall();});
   $('demo-call-join').addEventListener('click', () => {
     demoCall.joined = true;
     renderDemoCall();
     $('demo-call-leave').focus();
   });
-  $('demo-call-leave').addEventListener('click', () => { Object.assign(demoCall, { joined: false, camera: false, mic: false, hand:false, speaker:0 }); renderDemoCall(); $('demo-call-join').focus(); });
+  $('demo-call-leave').addEventListener('click', () => { Object.assign(demoCall, { joined: false, camera: false, mic: false, hand:false, speaker:0, reconnects:0 }); renderDemoCall(); $('demo-call-join').focus(); });
   const demoRooms = [...document.querySelectorAll('[data-demo-room]')];
   function renderDemoRooms() {
     const search = $('demo-room-search').value.trim();
