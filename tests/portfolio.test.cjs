@@ -50,5 +50,11 @@ const {JSDOM}=require('jsdom');const root=path.join(__dirname,'..');
  $('demo-message').dispatchEvent(new w.CompositionEvent('compositionstart'));$('demo-message').value='조합 중';submit('demo-chat-form');assert.equal($('demo-messages').children.length,3);$('demo-message').dispatchEvent(new w.CompositionEvent('compositionend'));submit('demo-chat-form');assert.equal($('demo-messages').children.length,4);
  $('demo-message').value='<img src=x onerror=alert(1)>';submit('demo-chat-form');assert.equal($('demo-messages').querySelectorAll('img').length,0);
  for(const file of ['index.html','install.html']){const doc=new JSDOM(fs.readFileSync(path.join(root,file),'utf8')).window.document;for(const element of doc.querySelectorAll('[src],a[href],link[href]')){const url=element.getAttribute('src')||element.getAttribute('href');if(url.startsWith('#'))assert(doc.getElementById(url.slice(1)),url);else if(url.startsWith('./'))assert(fs.existsSync(path.join(root,url.split('?')[0])),file+': '+url);}}
- dom.window.close();console.log('PASS portfolio room success/error flow, code copy/denied fallback, full reset after message limit, IME composition, literal text safety, installation links and package asset.');
+ // A cached previous page has the badge class but no new badge ID.
+ const legacy=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8').replace('id="demo-call-share-badge"',''),{url:'https://example.github.io/classroom/',runScripts:'outside-only'}),old=legacy.window,legacyErrors=[];
+ old.matchMedia=()=>({addEventListener(){}});old.addEventListener('error',event=>legacyErrors.push(event.message));
+ old.eval(fs.readFileSync(path.join(root,'portfolio.js'),'utf8'));
+ old.document.getElementById('tab-share').click();old.document.getElementById('demo-share-start').click();old.document.getElementById('tab-call').click();old.document.getElementById('demo-call-join').click();
+ assert.equal(old.document.getElementById('demo-call-teacher').hidden,false);assert.match(old.document.querySelector('.call-screen-badge').textContent,/공유와 통화를/);assert.deepEqual(legacyErrors,[]);legacy.window.close();
+ dom.window.close();console.log('PASS portfolio room/media state, keyboard focus, cached page compatibility, reset, IME, text safety, installation links and package asset.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

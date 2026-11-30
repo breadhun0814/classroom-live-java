@@ -98,7 +98,8 @@
     $('demo-call-shared-code').hidden = !shareDemo.active;
     $('demo-call-screen-empty').hidden = shareDemo.active;
     $('demo-call-screen-empty').textContent=demoCall.joined?'현재 공유 중인 자료가 없습니다. 통화는 계속됩니다.':'화면 공유 탭에서 자료를 고르거나 예시 화면 공유 시작을 눌러 보세요.';
-    $('demo-call-share-badge').textContent=shareDemo.active?'공유와 통화를 함께':'자료 공유 대기';
+    const shareBadge=$('demo-call-share-badge')||document.querySelector('#pane-call .call-screen-badge');
+    if(shareBadge)shareBadge.textContent=shareDemo.active?'공유와 통화를 함께':'자료 공유 대기';
     $('demo-call-shared-code').parentElement.classList.toggle('is-stopped',!shareDemo.active);
     const callSource=shareDemo.source,callPage=shareDemo.page;
     $('demo-call-screen-title').textContent='발표자 공유 화면 · '+({code:'코드 리뷰',slides:'팀 발표',board:'업무 현황'}[callSource]);
