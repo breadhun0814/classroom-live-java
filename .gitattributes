@@ -1,0 +1,11 @@
+# Keep downloadable application and presentation assets byte-for-byte intact.
+*.pdf binary
+*.pptx binary
+*.zip binary
+*.jar binary
+*.exe binary
+*.dll binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
