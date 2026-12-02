@@ -183,3 +183,10 @@ body { font-family: Inter, 'Segoe UI', 'Malgun Gothic', sans-serif; }
 #demo-call-status{padding:12px 14px;margin:14px 0;background:#192b45;border:1px solid #3e577c;border-radius:7px;color:#c9d7f1}
 #demo-call-device-status{margin-top:10px}
 @media(max-width:700px){.media-pane .demo-call-people{order:-1}.media-pane .demo-call-screen{min-height:0}.media-pane .demo-call-screen .demo-code{margin-top:12px}.call-entry{margin-top:15px}}
+
+/* Downloadable five-minute presentation */
+.presentation-downloads{margin-top:32px;padding-top:28px;border-top:1px solid #dce1ed}
+.presentation-downloads h3{font-size:1.4rem;margin:0 0 12px}
+.presentation-downloads p{max-width:760px;margin:0 0 20px;font-size:1rem;line-height:1.8}
+.presentation-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+@media(max-width:640px){.presentation-actions{align-items:stretch;flex-direction:column}.presentation-actions a{text-align:center}}

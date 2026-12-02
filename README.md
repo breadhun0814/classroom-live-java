@@ -16,6 +16,12 @@
 
 </div>
 
+## 5분 발표자료
+
+[발표자료 PDF](docs/presentation/ClassroomLive-Presentation.pdf) · [발표 대본 PDF](docs/presentation/ClassroomLive-Script.pdf) · [편집용 PowerPoint](docs/presentation/ClassroomLive-Presentation.pptx) · [슬라이드별 설명과 대본](docs/PRESENTATION_5MIN_KO.md)
+
+총 8장, 5분 목표 분량입니다. Java 포함 앱, 실행한 PC의 IP 자동 입력, 최초 인증서 승인, 사용 프로그램의 역할과 검증 범위를 설명합니다.
+
 ## 프로젝트 소개
 
 Classroom Live는 같은 교실의 사용자가 비밀번호 방에 모여 화면과 코드를 공유하는 내부망 웹 애플리케이션입니다. 서버 PC 한 대에서 Java를 실행하고, 참여자는 PC의 Chrome 또는 Edge로 접속합니다. 계정·방·대화는 교실 서버에 보관하며 영상은 공유자와 시청자 사이의 WebRTC 연결로 전달합니다.
