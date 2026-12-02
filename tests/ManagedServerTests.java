@@ -28,7 +28,7 @@ public class ManagedServerTests {
             TrustManagerFactory tm=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());tm.init(trust);SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(null,tm.getTrustManagers(),null);
             HttpClient client=HttpClient.newBuilder().sslContext(ssl).connectTimeout(Duration.ofSeconds(2)).build();String origin="https://127.0.0.1:"+port;
             Path javaExe=Path.of(System.getProperty("java.home"),"bin",System.getProperty("os.name").startsWith("Windows")?"java.exe":"java");
-            Process preflight=new ProcessBuilder(javaExe.toString(),"-jar",home.resolve("ServerControl.jar").toString(),"--check").directory(home.getParent().toFile()).redirectErrorStream(true).start();
+            Process preflight=new ProcessBuilder(javaExe.toString(),"-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8","-jar",home.resolve("ServerControl.jar").toString(),"--check").directory(home.getParent().toFile()).redirectErrorStream(true).start();
             String result=new String(preflight.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
             check(preflight.waitFor()==0&&result.contains(home.toString())&&result.contains("192.168.22.50"),"app resolves JAR folder from unrelated working directory: "+result);
             BlockingQueue<Integer> exits=new LinkedBlockingQueue<>();List<String> logs=new CopyOnWriteArrayList<>();

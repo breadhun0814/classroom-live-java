@@ -29,6 +29,9 @@ function Get-ClassroomJavaInfo {
 
 function Find-ClassroomJava {
  param([Parameter(Mandatory=$true)][string]$Root)
+ # The portable app uses its own runtime independently of system Java settings.
+ $bundled = Get-ClassroomJavaInfo (Join-Path $Root 'runtime')
+ if ($bundled) { return $bundled }
  $pathFile = Join-Path $Root 'java-path.txt'
  if (Test-Path -LiteralPath $pathFile) {
   $line = Get-Content -LiteralPath $pathFile -Encoding UTF8 | Select-Object -First 1

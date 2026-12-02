@@ -32,25 +32,27 @@ public final class ServerControl {
         JPanel content=new JPanel(new BorderLayout(12,12));content.setBorder(new EmptyBorder(20,20,20,20));frame.setContentPane(content);
         JPanel top=new JPanel();top.setLayout(new BoxLayout(top,BoxLayout.Y_AXIS));
         JLabel title=new JLabel("Classroom Live 서버");title.setFont(title.getFont().deriveFont(Font.BOLD,25f));top.add(title);top.add(Box.createVerticalStrut(12));status.setFont(status.getFont().deriveFont(Font.BOLD,17f));top.add(status);
-        address.setText(url.toString());address.setFont(address.getFont().deriveFont(16f));top.add(Box.createVerticalStrut(8));top.add(address);top.add(Box.createVerticalStrut(8));top.add(new JLabel("학생 PC 설정은 그대로 · 수업 중에는 이 앱과 서버 PC를 켜 두세요."));content.add(top,BorderLayout.NORTH);
+        address.setText(url.toString());address.setFont(address.getFont().deriveFont(16f));top.add(Box.createVerticalStrut(8));top.add(address);top.add(Box.createVerticalStrut(8));top.add(new JLabel("참여자는 브라우저로 접속합니다. 사용하는 동안 이 앱과 서버 PC를 켜 두세요."));content.add(top,BorderLayout.NORTH);
         logs.setEditable(false);logs.setFont(new Font(Font.MONOSPACED,Font.PLAIN,13));logs.setLineWrap(true);logs.setWrapStyleWord(true);content.add(new JScrollPane(logs),BorderLayout.CENTER);
         JPanel bottom=new JPanel(new BorderLayout(6,6)),buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
         buttons.add(start);buttons.add(stop);stop.setEnabled(false);
-        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),folder=new JButton("서버 폴더"),pack=new JButton("학생 설치팩 위치");
+        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참여자 설치팩");
         for(JButton b:new JButton[]{open,copy,folder,pack})buttons.add(b);
         bottom.add(buttons,BorderLayout.CENTER);bottom.add(new JLabel("창의 X를 누르면 종료 여부를 확인합니다. 최소화하면 서버는 계속 실행됩니다."),BorderLayout.SOUTH);content.add(bottom,BorderLayout.SOUTH);
         start.addActionListener(e->start());stop.addActionListener(e->confirmStop(false));
-        open.addActionListener(e->desktop(()->Desktop.getDesktop().browse(url)));
+        open.setToolTipText("이 PC의 로컬 주소로 접속합니다. 최초 접속에는 참여자 설치팩의 CA 등록이 필요합니다.");
+        open.addActionListener(e->desktop(()->BrowserTrust.confirmAndOpen(frame,home,browserUri(port))));
         copy.addActionListener(e->{Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(url.toString()),null);append("접속 주소를 복사했습니다.");});
         folder.addActionListener(e->desktop(()->Desktop.getDesktop().open(home.toFile())));
         pack.addActionListener(e->desktop(()->Desktop.getDesktop().open(home.resolve("data").toFile())));
         frame.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){if(server.isRunning())confirmStop(true);else dispose();}});
-        append("기존 서버가 02-Start.cmd에서 실행 중이라면 먼저 그 창에서 Ctrl+C로 종료하세요.");
-        append("이 앱은 기존 data·주소·인증서를 변경하지 않습니다. 서버 시작 버튼을 누르세요.");
+        append("계정과 대화, 서버 인증서는 프로그램 폴더의 data에 보관합니다.");
+        append("서버 상태와 실행 기록을 이 창에서 확인할 수 있습니다.");
         Runtime.getRuntime().addShutdownHook(new Thread(()->{try{server.closePipe();server.awaitStop(5,TimeUnit.SECONDS);}catch(Exception ignored){}},"control-cleanup"));
         worker.scheduleWithFixedDelay(this::probe,1,2,TimeUnit.SECONDS);
     }
     interface IOAction{void run()throws Exception;}
+    static URI browserUri(int port){return URI.create("https://127.0.0.1:"+port+"/");}
     void desktop(IOAction action){try{action.run();}catch(Exception e){JOptionPane.showMessageDialog(frame,e.getMessage(),"열기 실패",JOptionPane.ERROR_MESSAGE);}}
     void append(String line){SwingUtilities.invokeLater(()->{logs.append(line+"\n");if(logs.getDocument().getLength()>100000)logs.replaceRange("",0,20000);logs.setCaretPosition(logs.getDocument().getLength());});}
     void start(){

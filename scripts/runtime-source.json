@@ -1,0 +1,9 @@
+{
+  "javaVersion": "21.0.13.1",
+  "release": "jdk-21.0.13.1+2",
+  "platform": "windows-x64",
+  "provider": "Eclipse Adoptium Temurin",
+  "downloadUrl": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+  "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+  "sourceUrl": "https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2"
+}

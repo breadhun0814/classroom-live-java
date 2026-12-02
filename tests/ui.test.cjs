@@ -9,6 +9,9 @@ let base,ca;
 function browser(){
  const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:base,runScripts:'outside-only'});
  const w=dom.window,timers=[],calls=[],capture=[];let cookie='',copied='';
+ // The DOM test host may omit native dialog methods; browsers supply both.
+ if(!w.HTMLDialogElement.prototype.showModal)w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+ if(!w.HTMLDialogElement.prototype.close)w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
  Object.defineProperty(w,'isSecureContext',{value:true});Object.defineProperty(w.crypto,'randomUUID',{value:crypto.randomUUID});
  w.AbortSignal={timeout:()=>undefined};w.setTimeout=fn=>{timers.push(fn);return fn;};w.clearTimeout=fn=>{let i=timers.indexOf(fn);if(i>=0)timers.splice(i,1);};
  w.fetch=(url,options={})=>new Promise((resolve,reject)=>{

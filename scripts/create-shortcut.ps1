@@ -3,22 +3,28 @@ $ErrorActionPreference = 'Stop'
 try {
  $root = Split-Path $PSScriptRoot -Parent
  $launcher = Join-Path $root 'Server-App.vbs'
- if (-not (Test-Path -LiteralPath $launcher)) { throw 'Server-App.vbs가 없습니다. 추가팩 전체를 기존 서버 폴더에 복사하세요.' }
+ $native = Join-Path $root 'ClassroomLive.exe'
+ if (-not (Test-Path -LiteralPath $native) -and -not (Test-Path -LiteralPath $launcher)) { throw '서버 실행 파일이 없습니다. ZIP 전체를 압축 해제하세요.' }
  if (-not (Test-Path -LiteralPath (Join-Path $root 'data\server.json'))) { throw '기존 data\server.json이 있는 서버 폴더에서 실행하세요. data를 새로 만들거나 삭제하지 마세요.' }
- . (Join-Path $PSScriptRoot 'java-runtime.ps1')
- $javaInfo = Find-ClassroomJava -Root $root
- if (-not $javaInfo) { throw 'Java 17+ JDK를 찾지 못했습니다. Start-Classroom.cmd로 준비하세요.' }
- $java = $javaInfo.Java
- $javaw = Join-Path (Split-Path $java -Parent) 'javaw.exe'
- if (-not (Test-Path -LiteralPath $javaw)) { throw 'javaw.exe가 없습니다. 기존 Java 경로를 확인하세요.' }
+ if (-not (Test-Path -LiteralPath $native)) {
+  . (Join-Path $PSScriptRoot 'java-runtime.ps1')
+  $javaInfo = Find-ClassroomJava -Root $root
+  if (-not $javaInfo) { throw 'Java 실행 환경을 찾지 못했습니다. Java 포함 Windows ZIP을 다시 받아 전체 압축을 해제하세요.' }
+  $javaw = $javaInfo.Javaw
+ }
  if (-not (Test-Path -LiteralPath (Join-Path $root 'ServerControl.jar'))) { throw 'ServerControl.jar가 없습니다. 추가팩 전체를 복사하세요.' }
  $shell = New-Object -ComObject WScript.Shell
  $desktop = if ($ShortcutDirectory) { [IO.Path]::GetFullPath($ShortcutDirectory) } else { $shell.SpecialFolders.Item('Desktop') }
  if (-not (Test-Path -LiteralPath $desktop -PathType Container)) { throw '바로가기를 저장할 폴더가 없습니다.' }
  $shortcutPath = Join-Path $desktop 'Classroom Live 서버.lnk'
  $shortcut = $shell.CreateShortcut($shortcutPath)
- $shortcut.TargetPath = $javaw
- $shortcut.Arguments = '-Dfile.encoding=UTF-8 --add-modules jdk.httpserver -jar "' + (Join-Path $root 'ServerControl.jar') + '" --start'
+ if (Test-Path -LiteralPath $native) {
+  $shortcut.TargetPath = $native
+  $shortcut.Arguments = ''
+ } else {
+  $shortcut.TargetPath = $javaw
+  $shortcut.Arguments = '-Dfile.encoding=UTF-8 --add-modules jdk.httpserver -jar "' + (Join-Path $root 'ServerControl.jar') + '" --start'
+ }
  $shortcut.WorkingDirectory = $root
  $shortcut.WindowStyle = 1
  $shortcut.Description = 'Classroom Live 서버 시작 및 종료'

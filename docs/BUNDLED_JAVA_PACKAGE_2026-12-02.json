@@ -1,0 +1,9 @@
+{
+  "zip_bytes": 44395284,
+  "sha256": "dc1e2b889df48ae64c65e71f8ebe423ad8a5feeab8e4474e79625deb524b1bc3",
+  "entries": 217,
+  "windows_x64_gui_exe": true,
+  "bundled_java_keytool_licenses": true,
+  "contains_user_data": false,
+  "java_version": "21.0.13.1+2"
+}

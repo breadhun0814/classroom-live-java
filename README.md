@@ -25,7 +25,7 @@ Classroom Live는 같은 교실의 사용자가 비밀번호 방에 모여 화�
 | 항목 | 내용 |
 | --- | --- |
 | 사용 환경 | PC 간 직접 통신이 허용된 교실 내부망 |
-| 서버 | Java 17+ 및 `jdk.httpserver`, 초기 설정에 `keytool` 필요 |
+| 서버 | Windows x64 ZIP은 Temurin 21 실행 환경·keytool 포함, Java 별도 설치 불필요. 소스 빌드는 JDK 17+ |
 | 클라이언트 | PC Chrome / Edge, Java 설치 불필요 |
 | 방 구성 | 공유자 포함 최대 8개 동시 접속, 한 번에 한 명이 화면 공유 |
 | 저장 방식 | 로컬 JSON 파일 + 메모리의 접속·화면 공유 상태 |
@@ -93,24 +93,26 @@ flowchart LR
 | 미디어 | `getDisplayMedia`, `RTCPeerConnection`, `getStats` | 화면 캡처·브라우저 간 영상 연결·전송 상태 진단 |
 | 데이터 | JSON, 임시 파일 후 교체, `FileChannel` 잠금 | 작은 교실 환경에서 데이터 보관과 동일 폴더의 중복 실행 제어 |
 | 인증·요청 검사 | PBKDF2-HMAC-SHA256, Secure·HttpOnly·SameSite 쿠키, Origin 검사 | 비밀번호 해시 저장, 세션 전달, 교차 출처 요청 제한 |
-| 운영 | Swing, PowerShell/CMD, `keytool` | 서버 시작·종료와 인증서·설치팩 배포를 지원 |
+| 운영 | Swing, jpackage/jlink, PowerShell, `keytool` | Java 포함 EXE, 최초 설정 창, 서버 시작·종료와 인증서·설치팩 배포 |
 | 개발 검증 | Java 테스트, Node.js 24, jsdom, Playwright 촬영 | 서버/API 및 UI 흐름 확인. Node.js는 교실 실행에 불필요 |
 
 화면 공유의 이전 응답이 새 공유 상태를 덮어쓰지 않도록 `generation`·`epoch`·연결 ID를 확인합니다. ICE 후보가 먼저 도착하면 대기열에 보관하고, 원격 설명 설정 후 적용합니다. [상세 설계와 코드 근거](docs/PORTFOLIO_KO.md)에서 더 확인할 수 있습니다.
 
 ## 실행 방법
 
-### Windows
+### Windows — Java 별도 설치 없이 실행
 
-1. [Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip)을 내려받아 사용할 폴더에 전체 압축을 풉니다.
-2. **`Start-Classroom.cmd`를 더블 클릭**합니다. 기존 Java 17+ JDK를 자동으로 찾고, 없으면 공식 Eclipse Temurin 21을 `.runtime/java`에 다운로드·SHA-256 확인 후 준비할 수 있습니다. PATH·JAVA_HOME은 변경하지 않습니다.
-3. 처음 한 번 감지된 교실 IP·허용 대역을 확인하고 포트·관리자 계정을 설정합니다. 방화벽 요청을 선택했다면 Windows의 관리자 권한 창을 직접 승인합니다.
-4. 관리 앱이 열리며 서버가 자동 시작됩니다. 다음부터는 바탕화면 **Classroom Live 서버**를 더블 클릭하면 CMD 창 없이 켜집니다. 관리 창에서 서버 종료·재시작을 할 수 있습니다.
-5. 학생에게 생성된 **`data/STUDENT_SETUP.zip`만** 전달합니다. 학생과 서버에서 브라우저를 쓰는 사용자는 이 설치팩으로 교실 CA를 등록하고 브라우저를 완전히 재시작한 뒤 접속합니다. 학생 PC에는 Java가 필요 없습니다.
+1. [Java 포함 Windows x64 ZIP](downloads/ClassroomLive-Windows.zip)을 내려받아 사용할 폴더에 **전체 압축 해제**합니다.
+2. **`ClassroomLive.exe`**를 실행합니다. Java는 `runtime/`에 포함되어 있어 인터넷 다운로드나 시스템 Java 설치가 필요 없습니다.
+3. 최초 설정 창이 해당 PC의 실제 네트워크 IPv4/허용 대역을 자동으로 채웁니다. 다른 PC에서도 그 컴퓨터의 주소를 감지합니다. 포트와 관리자 계정을 확인합니다. 참여자 접속 허용을 선택했다면 Windows 관리자 권한 요청을 직접 승인합니다.
+4. 바탕화면 **Classroom Live 서버** 바로가기가 생성되며 서버 관리 앱이 열립니다. 처음부터 CMD 창 없이 진행하고 이후에도 바탕화면 앱으로 실행합니다. 서버 PC의 **사이트 열기**는 로컬 주소를 사용하고, CA가 미등록이면 인증서 지문·등록 범위를 보여 준 뒤 사용자의 직접 승인으로 등록합니다.
+5. 생성된 **`data/STUDENT_SETUP.zip`만** 참여자에게 전달합니다. 참여자와 서버 PC의 브라우저 사용자는 설치팩으로 CA를 등록합니다. 참여자 PC에도 Java 설치가 필요 없습니다.
 
-Java 최초 다운로드에는 인터넷이 필요합니다. 방화벽 단계를 건너뛰었다면 학생 접속 전에 `03-Firewall.cmd`를 관리자 권한으로 실행하세요. 기존 수동 설치 파일도 유지했습니다.
+Windows 10/11 x64용입니다. 실행 파일만 옮기지 말고 `app/`, `runtime/`, `scripts/`, JAR 파일을 함께 유지하세요. ARM64/32비트 배포는 포함하지 않습니다. Java 실행 환경의 출처와 라이선스는 ZIP의 `runtime-source.json`, `RUNTIME-NOTICE.txt`, `runtime/legal/`에 포함됩니다.
 
-간단한 절차: [서버·학생 설치 안내](install.html). 수동·다국어 절차: [한국어 설치 안내](docs/guide-ko.md). 콘솔 없이 운영하려면 [Windows 서버 관리 앱 안내](SERVER_APP_KO.md)를 확인하세요. 기존 서버 업데이트 시 `data`, `.runtime`, `java-path.txt`를 유지합니다.
+기존 서버 업데이트 시 먼저 종료·백업하고 새 ZIP 전체를 기존 폴더에 복사하되 **`data/`는 유지**합니다. `ClassroomLive.exe`는 기존 설정이 있으면 다시 만들지 않습니다. Windows ZIP은 내부 실행 환경을 우선 사용하며 `PATH`·`JAVA_HOME`을 변경하지 않습니다.
+
+[설치 안내](install.html) · [서버 앱 안내](SERVER_APP_KO.md) · [Java 포함 배포 검증](docs/BUNDLED_JAVA_2026-12-02.md) · [파일 SHA-256](downloads/ClassroomLive-Windows.zip.sha256)
 
 ### 소스 빌드와 개발 검증
 
@@ -153,3 +155,7 @@ GitHub Pages의 `index.html`은 **포트폴리오와 로컬 예시 체험**입�
 **운영 자료 보관:** `data/`, 인증서 개인 키, 계정·채팅 데이터, 실제 `java-path.txt`는 공개하지 마세요. `.gitignore`에 제외 규칙을 추가했으며, GitHub 웹 업로드에는 제외 규칙이 자동 적용되지 않습니다.
 
 다국어 설치 안내: [한국어](docs/guide-ko.md) · [English](docs/guide-en.md) · [日本語](docs/guide-ja.md) · [简体中文](docs/guide-zh-CN.md) · [Tiếng Việt](docs/guide-vi.md)
+
+### Java 포함 Windows ZIP 다시 만들기
+
+Windows에서 `scripts/runtime-source.json`에 고정한 공식 Temurin JDK ZIP의 SHA-256을 확인해 준비한 후 `PACKAGE_JAVA_HOME`을 해당 JDK 폴더로 지정하고 `node scripts/package-windows.cjs`를 실행합니다. jlink로 필요한 모듈과 keytool을 포함하고 jpackage로 GUI EXE를 만듭니다. 빌드용 JDK·계정·인증서·개인 설정은 배포 ZIP에 넣지 않습니다.

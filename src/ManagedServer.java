@@ -11,7 +11,7 @@ public final class ManagedServer {
     public synchronized void start(Path home,Consumer<String> log,IntConsumer exited)throws IOException {
         if(isRunning())throw new IOException("이 앱에서 서버가 이미 실행 중입니다.");
         Path java=Path.of(System.getProperty("java.home"),"bin",System.getProperty("os.name").startsWith("Windows")?"javaw.exe":"java");
-        Process p=new ProcessBuilder(java.toString(),"-Dfile.encoding=UTF-8","--add-modules","jdk.httpserver","-jar",home.resolve("ClassroomLive.jar").toString(),"serve-managed")
+        Process p=new ProcessBuilder(java.toString(),"-Dfile.encoding=UTF-8","-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8","--add-modules","jdk.httpserver","-jar",home.resolve("ClassroomLive.jar").toString(),"serve-managed")
             .directory(home.toFile()).redirectErrorStream(true).start();child=p;
         Thread reader=new Thread(()->{
             try(var lines=new BufferedReader(new InputStreamReader(p.getInputStream(),StandardCharsets.UTF_8))){String line;while((line=lines.readLine())!=null)log.accept(line);}
