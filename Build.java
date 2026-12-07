@@ -6,6 +6,7 @@ public class Build {
  public static void main(String[] args)throws Exception {
   var compiler=ToolProvider.getSystemJavaCompiler();if(compiler==null)throw new IllegalStateException("JDK 17+ required to rebuild; the prebuilt JAR does not require javac.");
   Path classes=Path.of("build/classes");Files.createDirectories(classes);
+  Files.copy(Path.of("scripts/install-client-certificate.ps1"),classes.resolve("client-certificate.ps1"),StandardCopyOption.REPLACE_EXISTING);
   int status=compiler.run(null,null,null,"--release","17","--add-modules","jdk.httpserver","-encoding","UTF-8","-d",classes.toString(),"src/ClassroomServer.java","src/ManagedServer.java","src/ServerControl.java","src/DesktopLauncher.java","src/BrowserTrust.java");if(status!=0)System.exit(status);
   Manifest manifest=new Manifest();manifest.getMainAttributes().putValue("Manifest-Version","1.0");manifest.getMainAttributes().putValue("Main-Class","ClassroomServer");
   try(JarOutputStream out=new JarOutputStream(Files.newOutputStream(Path.of("ClassroomLive.jar")),manifest)){

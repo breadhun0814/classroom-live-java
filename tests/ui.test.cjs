@@ -22,22 +22,36 @@ function browser(){
  });
  const constraints=[];let settings={width:1280,height:800,frameRate:30,displaySurface:'monitor'};
  const track={kind:'video',stop(){},getSettings:()=>({...settings}),getCapabilities:()=>({width:{max:2560},height:{max:1600}}),applyConstraints:async c=>{constraints.push(c);if(w.failConstraints)throw new Error('Unsupported constraint');const h=c.height?.max||c.height?.ideal||settings.height;settings={...settings,width:Math.round(h*2560/1600),height:h,frameRate:c.frameRate?.max||settings.frameRate};}};const stream={getTracks:()=>[track],getVideoTracks:()=>[track]};
- Object.defineProperty(w.navigator,'mediaDevices',{value:{getDisplayMedia:async o=>{capture.push(o);return stream;},getSupportedConstraints:()=>({resizeMode:true})}});
+ const cameraRequests=[],cameraTracks=[],audioTracks=[];
+ class MediaStreamMock { constructor(tracks=[]){this.tracks=[...tracks];}getTracks(){return [...this.tracks];}getVideoTracks(){return this.tracks.filter(t=>t.kind==='video');}getAudioTracks(){return this.tracks.filter(t=>t.kind==='audio');}addTrack(t){if(!this.tracks.includes(t))this.tracks.push(t);}removeTrack(t){this.tracks=this.tracks.filter(x=>x!==t);} }
+ w.MediaStream=MediaStreamMock;
+ const getUserMedia=async constraints=>{
+  cameraRequests.push(constraints);const kind=constraints.video?'video':'audio',c=constraints[kind];let actual={width:c.width?.ideal,height:c.height?.ideal,frameRate:c.frameRate?.ideal};
+  const t={kind,readyState:'live',addEventListener(){},stop(){this.readyState='ended';},getSettings:()=>({...actual}),applyConstraints:async next=>{if(w.failCameraConstraints)throw Error('Camera constraint rejected');actual={width:next.width.ideal,height:next.height.ideal,frameRate:next.frameRate.ideal};}};
+  (kind==='video'?cameraTracks:audioTracks).push(t);return new MediaStreamMock([t]);
+ };
+ Object.defineProperty(w.navigator,'mediaDevices' ,{value:{getUserMedia,enumerateDevices:async()=>[],getDisplayMedia:async o=>{capture.push(o);return stream;},getSupportedConstraints:()=>({resizeMode:true})}});
  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async s=>{copied=s;}}});
  w.HTMLMediaElement.prototype.play=async()=>{};w.confirm=()=>true;
  class Peer{
   constructor(config){assert.equal(config.iceServers.length,0);this.id='pc'+(++seq);this.senders=[];this.transceivers=[];this.connectionState='new';this.iceConnectionState='checking';this.signalingState='stable';pcs.set(this.id,this);}
   addTrack(track,stream){this.stream=stream;const sender={track,getParameters:()=>({encodings:[{}]}),setParameters:async p=>{assert.equal(this.remoteDescription?.type,'answer');this.params=p;}};this.senders.push(sender);this.transceivers.push({sender,setCodecPreferences:codecs=>{if(w.failCodec)throw new Error('Unsupported codec preference');this.codecs=codecs;}});}
+  addTransceiver(value){
+   this.isCall=true;const kind=typeof value==='string'?value:value.kind;
+   const sender={track:typeof value==='string'?null:value,params:{encodings:[{}]},getParameters(){return structuredClone(this.params);},setParameters:async p=>{assert.equal(this.signalingState,'stable');assert(this.remoteDescription);if(w.failOptionalPreference&&p.degradationPreference)throw Error('Optional preference unsupported');sender.params=structuredClone(p);},replaceTrack:async t=>{sender.track=t;}};
+   this.senders.push(sender);const tx={sender,receiver:{track:{kind}},direction:'sendrecv'};this.transceivers.push(tx);return tx;
+  }
   getTransceivers(){return this.transceivers;}getSenders(){return this.senders;}async createOffer(){return {type:'offer',sdp:this.id};}async createAnswer(){return {type:'answer',sdp:this.id};}
   async setLocalDescription(d){this.localDescription=d;this.signalingState=d.type==='offer'?'have-local-offer':'stable';queueMicrotask(()=>this.onicecandidate?.({candidate:{toJSON:()=>({candidate:'fake-host-ice'})}}));}
-  async setRemoteDescription(d){this.remoteDescription=d;this.signalingState=d.type==='offer'?'have-remote-offer':'stable';if(d.type==='answer'){let viewer=pcs.get(d.sdp);viewer.ontrack?.({streams:[this.stream]});this.connectionState=viewer.connectionState='connected';this.iceConnectionState=viewer.iceConnectionState='connected';this.onconnectionstatechange?.();viewer.onconnectionstatechange?.();}}
+  async setRemoteDescription(d){this.remoteDescription=d;this.signalingState=d.type==='offer'?'have-remote-offer':'stable';if(d.type==='offer'){const offerer=pcs.get(d.sdp);if(offerer?.isCall){for(const tx of offerer.transceivers)this.addTransceiver(tx.receiver.track.kind);}}
+   if(d.type==='answer'){let viewer=pcs.get(d.sdp);if(this.isCall){for(const tx of this.transceivers)if(tx.sender.track)viewer.ontrack?.({track:tx.sender.track});for(const tx of viewer.transceivers)if(tx.sender.track)this.ontrack?.({track:tx.sender.track});}else viewer.ontrack?.({streams:[this.stream]});this.connectionState=viewer.connectionState='connected';this.iceConnectionState=viewer.iceConnectionState='connected';this.onconnectionstatechange?.();viewer.onconnectionstatechange?.();}}
   async addIceCandidate(){}async getStats(){return new Map();}close(){this.connectionState='closed';}
  }
  const capabilities={codecs:[{mimeType:'video/VP8',clockRate:90000},{mimeType:'video/rtx',clockRate:90000},{mimeType:'video/H264',clockRate:90000},{mimeType:'video/VP9',clockRate:90000}]};w.RTCRtpSender={getCapabilities:()=>capabilities};w.RTCRtpReceiver={getCapabilities:()=>capabilities};
  w.RTCPeerConnection=Peer;w.localStorage.setItem('classroom-language','ko');
  for(const name of ['config.js','local-api.js','languages.js','i18n.js','app.js'])w.eval(fs.readFileSync(path.join(root,'web',name),'utf8'));
  const el=id=>w.document.getElementById(id);
- return {w,dom,el,capture,calls,track,constraints,get copied(){return copied;},async tick(){let fn=timers.shift();if(fn)await fn();await sleep(30);},async click(id){el(id).click();await sleep(50);},async submit(id){el(id).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await sleep(50);}};
+ return {w,dom,el,capture,calls,track,constraints,cameraRequests,cameraTracks,audioTracks,get copied(){return copied;},async tick(){let fn=timers.shift();if(fn)await fn();await sleep(30);},async click(id){el(id).click();await sleep(50);},async submit(id){el(id).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await sleep(50);}};
 }
 (async()=>{
  const child=spawn(process.env.JAVA||'java',['--add-modules','jdk.httpserver','-cp',[path.join(__dirname,'../build/classes'),path.join(__dirname,'../build/test-classes')].join(path.delimiter),'ServerTests','fixture'],{cwd:path.join(__dirname,'..')});child.stderr.pipe(process.stderr);
@@ -71,6 +85,30 @@ function browser(){
   x.w.failConstraints=true;x.w.failCodec=true;await x.click('preset-text');x.el('video-codec').value='vp9';await x.click('share');await until(()=>x.capture.length===3);await x.tick();await y.tick();await x.tick();await y.tick();await x.tick();await y.tick();
   assert.equal([...pcs.values()].filter(p=>p.connectionState==='connected').length,2);assert.match(x.el('capture-stats').textContent,/캡처 설정 일부/);
   await x.click('stop');await x.tick();await y.tick();
+  // Real HTTPS signaling with mocked cameras: call changes must leave the concurrent share untouched.
+  x.w.failConstraints=false;x.w.failCodec=false;await x.click('preset-text');await x.click('share');
+  for(let i=0;i<8;i++){await x.tick();await y.tick();}
+  const sharePeer=[...pcs.values()].find(p=>!p.isCall&&p.connectionState==='connected'&&p.params);
+  assert(sharePeer);const shareSettings=x.track.getSettings(),shareParameters=structuredClone(sharePeer.params),shareConstraintCount=x.constraints.length;
+  for(const b of [x,y]){
+   await b.click('call-join');assert(b.el('call-setup').open);assert.equal(b.el('call-quality').value,'balanced');
+   await b.click('call-preview-video');await until(()=>b.cameraTracks.length===1);assert.equal(b.cameraRequests[0].video.height.ideal,720);assert.equal(b.cameraTracks[0].contentHint,'motion');
+   await b.click('call-preview-audio');await until(()=>b.audioTracks.length===1);await b.click('call-confirm');
+  }
+  for(let i=0;i<16;i++){await x.tick();await y.tick();}
+  const callPeers=[...pcs.values()].filter(p=>p.isCall&&p.connectionState==='connected');assert.equal(callPeers.length,2,'Two camera peers negotiated via real HTTPS');
+  const ownPeer=callPeers.find(p=>p.senders.some(t=>t.track===x.cameraTracks[0])),videoSender=ownPeer.senders.find(t=>t.track?.kind==='video');
+  assert.equal(videoSender.params.encodings[0].maxBitrate,1500000);assert.equal(videoSender.params.encodings[0].maxFramerate,30);assert.equal(videoSender.params.degradationPreference,'maintain-resolution');
+  await x.click('call-settings');x.el('call-quality').value='high';x.el('call-quality').dispatchEvent(new x.w.Event('change'));await until(()=>!x.el('call-quality').disabled);
+  assert.equal(x.cameraTracks[0].getSettings().height,1080);assert.equal(videoSender.params.encodings[0].maxBitrate,3500000);assert.equal(x.w.localStorage.getItem('classroom-call-quality'),'high');assert.match(x.el('call-quality-status').textContent,/1920×1080/);
+  x.w.failCameraConstraints=true;x.el('call-quality').value='low';x.el('call-quality').dispatchEvent(new x.w.Event('change'));await until(()=>!x.el('call-quality').disabled);
+  assert.equal(x.el('call-quality').value,'high');assert.equal(videoSender.params.encodings[0].maxBitrate,3500000);assert.match(x.el('call-setup-status').textContent,/기존 카메라와 화면 공유는 유지/);
+  x.w.failCameraConstraints=false;x.w.failOptionalPreference=true;x.el('call-quality').value='low';x.el('call-quality').dispatchEvent(new x.w.Event('change'));await until(()=>!x.el('call-quality').disabled);
+  assert.equal(x.cameraTracks[0].getSettings().height,360);assert.equal(videoSender.params.encodings[0].maxBitrate,600000);assert.equal(videoSender.params.degradationPreference,undefined,'Unsupported optional preference has a fallback');assert.equal(x.audioTracks[0].readyState,'live');
+  assert.deepEqual(x.track.getSettings(),shareSettings);assert.deepEqual(sharePeer.params,shareParameters);assert.equal(x.constraints.length,shareConstraintCount,'No screen recapture/reconfiguration during camera changes');assert.equal(x.el('stop').hidden,false);
+  await x.click('call-confirm');await x.click('call-leave');await y.click('call-leave');assert.equal(x.cameraTracks[0].readyState,'ended');assert.equal(x.audioTracks[0].readyState,'ended');assert.equal(sharePeer.connectionState,'connected','Leaving call keeps screen sharing');
+  await x.click('stop');await x.tick();await y.tick();
+  console.log('PASS simultaneous sharing + camera: default 720p30, 1080p/360p changes, sender limits, rollback, optional preference fallback, microphone lifetime and unchanged screen track/settings/parameters (simulated media).');
   await y.click('leave');await y.click('profile-button');y.el('profile-nickname').value='English Student';await y.submit('profile-form');await until(()=>y.el('account').textContent==='English Student');
   await x.click('leave');await x.click('admin-button');await until(()=>x.el('admin-users').textContent.includes('English Student'));
   let suspend=[...x.el('admin-users').querySelectorAll('button')].find(b=>b.textContent==='이용 정지');assert(suspend);suspend.click();await until(()=>x.el('admin-users').textContent.includes('이용 정지 해제'));

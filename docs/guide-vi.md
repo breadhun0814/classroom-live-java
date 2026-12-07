@@ -8,7 +8,7 @@ Dùng một máy tính trong lớp để đăng nhập, trò chuyện và chia s
 
 ## Có những chức năng gì?
 
-Mỗi phòng có tối đa 8 kết nối trình duyệt, kể cả giảng viên; mỗi lần chỉ một người chia sẻ. Có tài khoản/mật khẩu cục bộ, phòng có mật khẩu, chat văn bản/mã nguồn, quản lý thành viên và chia sẻ màn hình chất lượng cao. Tài khoản và chat được lưu trên máy chủ lớp. Không ghi hình; không có chia sẻ âm thanh hoặc tệp đính kèm.
+Mỗi phòng có tối đa 12 kết nối trình duyệt, kể cả giảng viên; mỗi lần chỉ một người chia sẻ. Có tài khoản/mật khẩu cục bộ, phòng có mật khẩu, chat văn bản/mã nguồn, quản lý thành viên và chia sẻ màn hình chất lượng cao. Tài khoản và chat được lưu trên máy chủ lớp. Không ghi hình; không có chia sẻ âm thanh hoặc tệp đính kèm.
 
 ## 1. Chuẩn bị máy chủ
 
@@ -44,7 +44,7 @@ Chỉ quản trị viên đã chỉ định được xem thành viên, đình ch
 
 ## Lỗi kết nối hoặc hình mờ
 
-Kiểm tra nguồn máy chủ, IP, cổng, dải mạng và chứng chỉ. Nếu chat được nhưng không có hình, làm mới Chrome và sao chép chẩn đoán. Cùng tòa nhà vẫn có thể bị VLAN hoặc cô lập thiết bị chặn video; cần người phụ trách trường cho phép. IP không phân biệt được Ethernet và Wi-Fi cùng dải. Gửi hình chất lượng cao cho 7 người làm tăng tải máy chia sẻ. Chọn 1440p không tạo thêm chi tiết từ nguồn 1080p.
+Kiểm tra nguồn máy chủ, IP, cổng, dải mạng và chứng chỉ. Nếu chat được nhưng không có hình, làm mới Chrome và sao chép chẩn đoán. Cùng tòa nhà vẫn có thể bị VLAN hoặc cô lập thiết bị chặn video; cần người phụ trách trường cho phép. IP không phân biệt được Ethernet và Wi-Fi cùng dải. Gửi hình chất lượng cao cho 11 người làm tăng tải máy chia sẻ. Chọn 1440p không tạo thêm chi tiết từ nguồn 1080p.
 
 ## Đưa lên GitHub
 

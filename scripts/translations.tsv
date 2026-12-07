@@ -71,7 +71,7 @@ Join room|入室|进入房间|Vào phòng
 Available rooms|作成された部屋|现有房间|Các phòng hiện có
 Select a room, then enter its password.|部屋を選んでパスワードを入力してください。|请选择房间并输入密码。|Chọn phòng rồi nhập mật khẩu.
 Refresh list|一覧を更新|刷新列表|Làm mới danh sách
-Up to 8 connections including the presenter · One presenter at a time · Desktop Chrome / Edge recommended|共有者を含め最大8接続 · 共有者は同時に1人 · PC版Chrome / Edge推奨|含共享者最多8个连接 · 同时一人共享 · 推荐电脑Chrome / Edge|Tối đa 8 kết nối kể cả người chia sẻ · Mỗi lần một người chia sẻ · Khuyên dùng Chrome / Edge trên PC
+Up to 12 connections including the presenter · One presenter at a time · Desktop Chrome / Edge recommended|共有者を含め最大12接続 · 共有者は同時に1人 · PC版Chrome / Edge推奨|含共享者最多12个连接 · 同时一人共享 · 推荐电脑Chrome / Edge|Tối đa 12 kết nối kể cả người chia sẻ · Mỗi lần một người chia sẻ · Khuyên dùng Chrome / Edge trên PC
 Copy invitation link|招待リンクをコピー|复制邀请链接|Sao chép liên kết mời
 Leave|退出|离开|Rời phòng
 Delete room|部屋を削除|删除房间|Xóa phòng
@@ -169,7 +169,7 @@ That room name is already in use. Choose another name.|その部屋名は使用�
 Incorrect room name or password.|部屋名またはパスワードが違います。|房间名称或密码错误。|Sai tên phòng hoặc mật khẩu.
 Incorrect invitation code or room password.|招待コードまたは部屋のパスワードが違います。|邀请码或房间密码错误。|Sai mã mời hoặc mật khẩu phòng.
 Too many join attempts. Try again in five minutes.|入室試行が多すぎます。5分後に再試行してください。|尝试次数过多，请5分钟后再试。|Thử vào quá nhiều lần. Thử lại sau 5 phút.
-The room is full. It allows up to eight connections.|満室です。最大8接続です。|房间已满，最多8个连接。|Phòng đầy. Tối đa 8 kết nối.
+The room is full. It allows up to twelve connections.|満室です。最大12接続です。|房间已满，最多12个连接。|Phòng đầy. Tối đa 12 kết nối.
 Only the room owner can delete this room.|部屋を作った人だけが削除できます。|只有房主可以删除此房间。|Chỉ chủ phòng có thể xóa phòng.
 This room has already been deleted.|すでに削除された部屋です。|此房间已被删除。|Phòng này đã bị xóa.
 Member not found.|利用者が見つかりません。|找不到用户。|Không tìm thấy thành viên.
@@ -374,3 +374,14 @@ All messages|すべてのメッセージ|所有消息|Tất cả tin nhắn
 Regular messages only|通常のメッセージのみ|仅普通消息|Chỉ tin nhắn thường
 Code messages only|コードメッセージのみ|仅代码消息|Chỉ tin nhắn mã
 Check the message type filter.|検索するメッセージの種類を確認してください。|请检查消息类型筛选条件。|Hãy kiểm tra loại tin nhắn cần tìm.
+Camera quality|カメラ画質|摄像头画质|Chất lượng camera
+720p · 30fps (recommended)|720p · 30fps（推奨）|720p · 30fps（推荐）|720p · 30fps (khuyên dùng)
+1080p · 30fps (wired, powerful PC)|1080p · 30fps（有線・高性能PC）|1080p · 30fps（有线、高性能电脑）|1080p · 30fps (mạng dây, máy mạnh)
+360p · 15fps (lower load)|360p · 15fps（低負荷）|360p · 15fps（降低负载）|360p · 15fps (giảm tải)
+Call quality changes keep screen sharing settings. Use wired connections for larger groups.|通話画質を変更しても画面共有設定は維持します。大人数では有線接続を推奨します。|通话画质变更不会更改屏幕共享设置。多人使用时建议有线连接。|Đổi chất lượng cuộc gọi vẫn giữ cài đặt chia sẻ màn hình. Nên dùng mạng dây khi đông người.
+Camera target|カメラ目標|摄像头目标|Mục tiêu camera
+Actual capture|実際のキャプチャ|实际采集|Thu hình thực tế
+Total camera send cap|カメラ送信上限の合計|摄像头总发送上限|Tổng giới hạn gửi camera
+Some call quality settings could not be applied.|一部の通話画質設定を適用できませんでした。|部分通话画质设置未能应用。|Không thể áp dụng một số cài đặt chất lượng cuộc gọi.
+Larger group: check PC load and wired connectivity.|大人数です。PC負荷と有線接続を確認してください。|参与人数较多，请检查电脑负载和有线连接。|Nhóm đông: kiểm tra tải máy và kết nối mạng dây.
+Call quality could not be changed. The existing camera and screen sharing stay active.|通話画質を変更できませんでした。現在のカメラと画面共有は維持します。|无法更改通话画质，现有摄像头和屏幕共享保持运行。|Không đổi được chất lượng cuộc gọi. Camera và chia sẻ màn hình hiện tại vẫn hoạt động.

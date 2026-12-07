@@ -1,6 +1,18 @@
 (() => {
   'use strict';
   const words = {
+    "카메라 화질":"Camera quality",
+    "720p · 30fps (추천)":"720p · 30fps (recommended)",
+    "1080p · 30fps (유선·고성능 PC)":"1080p · 30fps (wired, powerful PC)",
+    "360p · 15fps (부하 줄이기)":"360p · 15fps (lower load)",
+    "통화 화질을 바꿔도 화면 공유 설정은 유지됩니다. 인원이 많을 때는 유선 연결을 권장합니다.":"Call quality changes keep screen sharing settings. Use wired connections for larger groups.",
+    "카메라 목표":"Camera target",
+    "실제 캡처":"Actual capture",
+    "카메라 송신 상한 합계":"Total camera send cap",
+    "일부 통화 화질 설정을 적용하지 못했습니다.":"Some call quality settings could not be applied.",
+    "참여자가 많습니다. PC 부하와 유선 연결을 확인하세요.":"Larger group: check PC load and wired connectivity.",
+    "통화 화질을 바꾸지 못했습니다. 기존 카메라와 화면 공유는 유지됩니다.":"Call quality could not be changed. The existing camera and screen sharing stay active.",
+
     "메시지 종류":"Message type",
     "모든 메시지":"All messages",
     "일반 메시지만":"Regular messages only",
@@ -210,7 +222,7 @@
     '초대받은 방에 입장':'Join a room','입장 방법':'Join using','초대 코드로 입장':'Invitation code','방 이름으로 입장':'Room name',
     '초대 코드':'Invitation code','방 들어가기':'Join room','만들어진 방':'Available rooms',
     '방을 선택한 뒤 비밀번호를 입력하세요.':'Select a room, then enter its password.','목록 새로고침':'Refresh list',
-    '한 방에 최대 8명(공유자 포함) · 한 번에 한 명이 화면 공유 · 일반 PC의 Chrome / Edge 권장':'Up to 8 connections including the presenter · One presenter at a time · Desktop Chrome / Edge recommended',
+    '한 방에 최대 12명(공유자 포함) · 한 번에 한 명이 화면 공유 · 일반 PC의 Chrome / Edge 권장':'Up to 12 connections including the presenter · One presenter at a time · Desktop Chrome / Edge recommended',
     '초대 링크 복사':'Copy invitation link','나가기':'Leave','방 삭제':'Delete room','함께 볼 화면을 기다리고 있어요.':'Waiting for a shared screen.',
     '아래에서 화면 공유를 시작해 보세요.':'Start sharing your screen below.','공유 대기 중':'Waiting for a presenter',
     '공유 모드':'Sharing mode','글자 선명도 우선':'Prioritize text clarity','동영상 / 움직임 우선':'Prioritize motion',
@@ -260,7 +272,7 @@
     '방 이름 또는 방 비밀번호가 올바르지 않습니다.':'Incorrect room name or password.',
     '방 코드 또는 방 비밀번호가 올바르지 않습니다.':'Incorrect invitation code or room password.',
     '입장 시도가 너무 많습니다. 5분 후 다시 시도하세요.':'Too many join attempts. Try again in five minutes.',
-    '방이 가득 찼습니다. 최대 8명까지 입장할 수 있습니다.':'The room is full. It allows up to eight connections.',
+    '방이 가득 찼습니다. 최대 12명까지 입장할 수 있습니다.':'The room is full. It allows up to twelve connections.',
     '방을 만든 사람만 삭제할 수 있습니다.':'Only the room owner can delete this room.',
     '이미 삭제된 방입니다.':'This room has already been deleted.','회원을 찾을 수 없습니다.':'Member not found.',
     '다른 사람이 공유 중입니다. 공유가 끝난 후 시작하세요.':'Someone else is sharing. Wait until they stop.',
@@ -312,10 +324,10 @@
     if(Object.hasOwn(words,text))return words[text];
     // These templates only translate application-generated labels, never message bodies or nicknames.
     const patterns=[
-      [/^(.*?) · (\d+)\/8명$/,(_,code,n)=>`${code} · ${n}/8 connected`],
+      [/^(.*?) · (\d+)\/12명$/,(_,code,n)=>`${code} · ${n}/12 connected`],
       [/^전체 (\d+)개 · (\d+)페이지$/,(_,n,p)=>`${n} rooms · Page ${p}`],
       [/^전체 (\d+)명 · (\d+)페이지$/,(_,n,p)=>`${n} members · Page ${p}`],
-      [/^비밀번호 필요 · (\d+)\/8명( · 내가 만든 방)?$/,(_,n,own)=>`Password required · ${n}/8 connected${own?' · your room':''}`],
+      [/^비밀번호 필요 · (\d+)\/12명( · 내가 만든 방)?$/,(_,n,own)=>`Password required · ${n}/12 connected${own?' · your room':''}`],
       [/^새 메시지 (\d+)개 · 아래로$/,(_,n)=>`${n} new messages · Jump down`],
       [/^검색 결과 (\d+)개$/,(_,n)=>`${n} matches`],
       [/^가입: (.*?) · 최근 로그인: (.*)$/,(_,a,b)=>`Joined: ${a} · Last sign-in: ${b}`],

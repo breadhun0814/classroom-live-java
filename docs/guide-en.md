@@ -8,7 +8,7 @@ Run classroom sign-in, chat and screen sharing from one local computer.
 
 ## What is included?
 
-Up to 8 browser connections per room including the professor, with one presenter at a time. Local ID/password accounts, protected rooms, text/code chat, administrator controls and high-quality screen sharing are included. Accounts and chat stay on the classroom server. Screens are not recorded. Audio sharing and file attachments are not included.
+Up to 12 browser connections per room including the professor, with one presenter at a time. Local ID/password accounts, protected rooms, text/code chat, administrator controls and high-quality screen sharing are included. Accounts and chat stay on the classroom server. Screens are not recorded. Audio sharing and file attachments are not included.
 
 ## 1. Prepare the server PC
 
@@ -44,7 +44,7 @@ Only the designated administrator can list members, suspend/restore access, remo
 
 ## Connection or clarity problems
 
-Check server power, actual IP, port, allowed subnet and certificate trust. If chat works but video fails, refresh Chrome and copy diagnostics. Even within one building, VLANs or device isolation can block video; school IT may need to allow peer traffic. An IP subnet cannot distinguish Ethernet from Wi-Fi on the same subnet. Sending high quality to seven viewers increases presenter load. Selecting 1440p cannot create details absent from a 1080p source.
+Check server power, actual IP, port, allowed subnet and certificate trust. If chat works but video fails, refresh Chrome and copy diagnostics. Even within one building, VLANs or device isolation can block video; school IT may need to allow peer traffic. An IP subnet cannot distinguish Ethernet from Wi-Fi on the same subnet. Sending high quality to eleven viewers increases presenter load. Selecting 1440p cannot create details absent from a 1080p source.
 
 ## Upload to GitHub
 

@@ -61,8 +61,13 @@ try {
  [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $repo 'downloads\ClassroomLive-Windows.zip'),$app)
  $app = Join-Path $app 'ClassroomLive'
  $matchesPackage=$true
- foreach($file in @(Get-ChildItem -LiteralPath $app -File -Recurse)) { $relative=$file.FullName.Substring($app.Length+1);if((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $repo $relative)).Hash){$matchesPackage=$false} }
- Assert-Install $matchesPackage 'Every packaged runtime file matches current source artifact'
+ foreach($file in @(Get-ChildItem -LiteralPath $app -File -Recurse)) {
+  $relative=$file.FullName.Substring($app.Length+1)
+  if ($relative -eq 'app\DesktopLauncher.jar') { $relative='DesktopLauncher.jar' }
+  $source=Join-Path $repo $relative
+  if (Test-Path -LiteralPath $source -PathType Leaf) { if((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $source).Hash){$matchesPackage=$false} }
+ }
+ Assert-Install $matchesPackage 'Packaged source artifacts match; generated EXE and private runtime are checked by DesktopLauncherTests'
  Assert-Install (Test-Path -LiteralPath (Join-Path $app 'Start-Classroom.cmd')) 'Runtime ZIP has quick-start entry'
  Assert-Install (-not (Test-Path -LiteralPath (Join-Path $app 'data'))) 'Runtime ZIP excludes classroom data'
  Assert-Install (-not (Test-Path -LiteralPath (Join-Path $app 'src'))) 'Runtime ZIP excludes developer source'
@@ -70,8 +75,8 @@ try {
  $entry = Join-Path $app 'scripts\start-classroom.ps1'
  $check = Run-SetupScript $entry '-CheckOnly'
  Assert-Install ($check.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $app 'data'))) ('CheckOnly must be read-only: ' + $check.Output + $check.Error)
- $cmdCheck=Run-SetupScript (Join-Path $app 'Start-Classroom.cmd') '-CheckOnly' '' -UseCmd
- Assert-Install ($cmdCheck.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $app 'data'))) ('Actual CMD entry in Unicode/spaced path: ' + $cmdCheck.Output + $cmdCheck.Error)
+ $cmdCheck=Run-SetupScript (Join-Path $app 'Start-Classroom.cmd') '--check' '' -UseCmd
+ Assert-Install ($cmdCheck.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $app 'data'))) ('Native diagnostic through legacy CMD entry in Unicode/spaced path: ' + $cmdCheck.Output + $cmdCheck.Error)
  $setup = Run-SetupScript $entry '-SkipFirewall -SkipShortcut -NoLaunch' "192.168.57.25`n192.168.57.0/24`n8443`nteacher`nSyntheticPassword-123`nSyntheticPassword-123`n"
  Assert-Install ($setup.Code -eq 0) ('First-run setup: ' + $setup.Output + $setup.Error)
  $cfg = Get-Content -LiteralPath (Join-Path $app 'data\server.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -85,8 +90,8 @@ try {
  $shortcutResult = Run-SetupScript (Join-Path $app 'scripts\create-shortcut.ps1') ('-Quiet -ShortcutDirectory "' + $shortcutDir + '"')
  Assert-Install ($shortcutResult.Code -eq 0) ('Shortcut creation in fixture: ' + $shortcutResult.Output + $shortcutResult.Error)
  $shell = New-Object -ComObject WScript.Shell; $shortcut = $shell.CreateShortcut((Join-Path $shortcutDir 'Classroom Live 서버.lnk'))
- Assert-Install ($shortcut.TargetPath -eq $realJava.Javaw -and $shortcut.WorkingDirectory -eq $app) 'Shortcut uses selected Java and correct Unicode working directory'
- Assert-Install ($shortcut.Arguments.EndsWith('--start') -and $shortcut.IconLocation.Contains('ClassroomLive.ico')) 'Desktop shortcut starts the server directly through javaw with its app icon'
+ Assert-Install ($shortcut.TargetPath -eq (Join-Path $app 'ClassroomLive.exe') -and $shortcut.WorkingDirectory -eq $app) 'Shortcut uses the native app and correct Unicode working directory'
+ Assert-Install ($shortcut.Arguments -eq '' -and $shortcut.IconLocation.Contains('ClassroomLive.ico')) 'Desktop shortcut starts the native app with its icon'
  if ($DownloadJava) {
   $downloadContainer=Join-Path $fixture 'portable-java'; New-Item -ItemType Directory -Path $downloadContainer | Out-Null
   [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $repo 'downloads\ClassroomLive-Windows.zip'),$downloadContainer)

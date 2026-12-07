@@ -1,0 +1,11 @@
+{
+  "server_zip_bytes": 44412591,
+  "server_sha256": "77870742dd540af0a9d947347df476d81cba45fd03cfa7ecfcc06e654c028509",
+  "participant_zip_bytes": 3573,
+  "participant_sha256": "6c40d04151cfd72846c40f6679e68392b09bf9ce64a9816219d7620d33d70004",
+  "windows_x64_gui_exe": true,
+  "bundled_java_keytool_licenses": true,
+  "contains_user_data_or_ca": false,
+  "participant_tool_contains_java": false,
+  "powershell_utf8_bom": true
+}

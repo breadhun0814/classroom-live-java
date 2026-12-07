@@ -97,3 +97,7 @@
 .chat-shortcut-details p { margin:.45rem 0 0; }
 
 @media(max-width:520px) { #chat-search-form { grid-template-columns:minmax(0,1fr); } }
+
+/* Independent call camera quality; shared screen keeps its own profile. */
+.call-videos video{aspect-ratio:16/9}
+#call-quality-status{font-size:.875rem;line-height:1.7;overflow-wrap:anywhere}

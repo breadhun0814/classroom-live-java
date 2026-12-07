@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#16234a">
   <meta name="description" content="Java HTTPS 서버와 WebRTC로 만든 내부망 화면 공유·화상 통화·코드 채팅 프로젝트. 실제 화면, 예시 체험, 기술 설계와 검증 결과를 소개합니다.">
-  <meta name="portfolio-version" content="2026-12-02-presentation1">
+  <meta name="portfolio-version" content="2026-12-07-lan12">
   <meta property="og:title" content="Classroom Live · 같은 화면을 보며 함께 작업하기">
   <meta property="og:description" content="회의, 발표, 스터디를 위한 내부망 화면 공유·화상 통화·코드 채팅 도구">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://breadhun0814.github.io/classroom-live-java/docs/assets/collaboration-room-latest.png?v=final-20261127">
   <link rel="icon" type="image/svg+xml" href="./portfolio-icon.svg?v=20261127-responsive1">
-  <link rel="stylesheet" href="./portfolio.css?v=20261202-presentation1">
+  <link rel="stylesheet" href="./portfolio.css?v=20261207-lan12">
   <link rel="canonical" href="https://breadhun0814.github.io/classroom-live-java/">
-  <script defer src="./portfolio.js?v=20261130-media-audit2"></script>
+  <script defer src="./portfolio.js?v=20261207-lan12"></script>
   <title>Classroom Live · 화면 공유·화상 통화</title>
 </head>
 <body>
@@ -35,44 +35,31 @@
     <div class="container header-inner">
       <a class="brand" href="#main" aria-label="Classroom Live 처음으로"><svg aria-hidden="true"><use href="#i-screen"/></svg><span>Classroom<em>Live</em></span></a>
       <nav id="main-nav" aria-label="주요 메뉴">
-        <a href="#workflow">사용 흐름</a><a href="#latest">최신 기능</a><a href="#architecture">기술 설계</a><a href="#validation">검증</a><a href="./install.html">설치 안내</a>
+        <a href="#get-started">다운로드</a><a href="#connection">첫 접속</a><a href="#demo">직접 둘러보기</a><a href="#architecture">기술 설계</a><a href="#validation">검증</a>
       </nav>
-      <a class="button header-cta" href="#demo">체험하기</a>
+      <a class="button header-cta" href="#get-started">시작하기</a>
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="main-nav"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="container">
-        <div class="hero-grid">
-          <div>
-            <p class="eyebrow">내부망 화면 공유 · 화상 통화 · 코드 채팅</p>
-            <h1 id="hero-title">같은 화면을 보며<br>함께 작업하세요.</h1>
-            <p class="hero-copy">회의에서 자료를 발표하고, 스터디에서 코드를 함께 보세요. 같은 네트워크에서 Java 서버 한 대와 브라우저로 화면 공유, 화상 통화, 코드 채팅을 사용할 수 있습니다.</p>
-            <div class="hero-actions">
-              <a class="button" href="#demo">화면 공유·화상 통화 체험</a>
-              <a class="button secondary" href="https://github.com/breadhun0814/classroom-live-java"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub 소스 보기</a>
-            </div>
-            <p class="micro">로그인 없이 둘러보는 포트폴리오입니다. 실제 기능은 같은 네트워크에서 실행 중인 서버에 접속해 사용합니다.</p>
-          </div>
-          <figure class="screenshot-card hero-image">
-            <button class="image-button" type="button" data-open-image aria-label="실제 Classroom Live 앱 화면 크게 보기"><img src="./docs/assets/collaboration-room-latest.png?v=final-20261127" width="1440" height="1590" alt="Classroom Live의 실제 예시 방. 화면 공유, 화상 통화, 손들기와 고정된 대화 메시지가 표시되어 있습니다." fetchpriority="high"></button>
-            <figcaption><span>실제 앱 화면 · 촬영용 예시 데이터</span><button class="text-button" type="button" data-open-image>크게 보기</button></figcaption>
-          </figure>
-        </div>
-        <div class="hero-facts" aria-label="프로젝트 구성">
-          <div class="fact"><strong>Java 포함</strong><span>서버 PC 별도 설치 불필요</span></div>
-          <div class="fact"><strong>최대 8접속</strong><span>공유자 포함 · 코드상 방 정원</span></div>
-          <div class="fact"><strong>5개 언어</strong><span>웹 UI와 오프라인 설치 안내</span></div>
-        </div>
-      </div>
-    </section>
+    <section class="hero lan-hero" aria-labelledby="hero-title"><div class="container">
+      <div class="lan-hero-grid"><div><p class="eyebrow">Classroom Live / 내부망 협업 도구</p><h1 id="hero-title">우리 네트워크에서,<br>같은 화면으로 만나요.</h1><p class="hero-copy">회사 회의부터 사내 교육, 스터디까지. 인터넷 없이 연결된 PC에서 화면을 공유하고 얼굴을 보며 대화하세요.</p><div class="hero-actions"><a class="button" href="#get-started">내 PC에 맞는 파일 받기</a><a class="button secondary" href="#demo">화면 공유·통화 예시 체험</a></div><p class="micro">실제 협업은 실행 중인 내부망 서버에서 사용합니다.<br>이 사이트는 프로젝트 소개와 합성 예시 체험을 제공합니다.</p></div>
+      <div class="lan-network" aria-label="서버 한 대와 참가자 브라우저의 연결 흐름"><div class="network-heading"><span class="network-dot" aria-hidden="true"></span>같은 내부망에서 연결</div><div class="network-server"><svg aria-hidden="true"><use href="#i-server"/></svg><div><strong>서버 PC 한 대</strong><span>Java 포함 앱 · IP 자동 입력</span></div><b>서버 시작</b></div><div class="network-path"><span>HTTPS 연결</span><i aria-hidden="true"></i><span>화면과 통화는 PC 간 직접 전송</span></div><div class="network-people"><div><svg aria-hidden="true"><use href="#i-screen"/></svg><strong>참가자 PC</strong><span>브라우저로 참여</span></div><div><svg aria-hidden="true"><use href="#i-screen"/></svg><strong>참가자 PC</strong><span>브라우저로 참여</span></div></div><p>인증서는 처음 한 번 등록<br>다음부터는 운영자가 알려 준 주소로</p></div></div>
+      <div class="hero-facts" aria-label="사용 조건"><div class="fact"><strong>최대 12명</strong><span>공유자를 포함한 방 정원</span></div><div class="fact"><strong>Java 포함</strong><span>서버 PC 별도 Java 설치 불필요</span></div><div class="fact"><strong>내부망 전용</strong><span>파일을 받은 뒤 인터넷 없이 사용</span></div></div>
+    </div></section>
+
+    <section id="get-started" class="section role-section" aria-labelledby="download-title"><div class="container"><div class="section-head"><div><p class="eyebrow">두 PC의 준비가 다릅니다</p><h2 id="download-title">내 역할에 맞는 파일을 받으세요.</h2></div><p>서버는 앱으로 켜고,<br>참가자는 인증서만 준비합니다.</p></div><div class="download-roles">
+    <article class="download-role server-role"><span class="role-kicker">01 / 서버를 운영해요</span><h3>서버 PC 설치</h3><p>Java 실행 환경을 담은 Windows x64 앱입니다. 한 대에만 준비하세요.</p><ul><li>현재 PC의 IP와 허용 대역 자동 입력</li><li>바탕화면 앱에서 CMD 창 없이 서버 시작</li><li>참가자용 인증서 ZIP을 따로 생성</li></ul><a class="button" href="./downloads/ClassroomLive-Windows.zip?v=20261207-lan12" download>서버 PC용 ZIP 받기 · Java 포함</a><a class="inline-link" href="./install.html#server-setup">서버 설치 순서 보기</a><small>Windows 10/11 x64 · ZIP 전체 압축 해제 후 ClassroomLive.exe</small></article>
+    <article class="download-role participant-role"><span class="role-kicker">02 / 방에 참가해요</span><h3>참가자 PC 준비</h3><p>공개 인증서 등록 도구만 받습니다. 서버 앱이나 Java는 필요 없습니다.</p><ul><li>운영자에게 받은 해당 서버의 공개 CA 선택</li><li>지문 확인 후 현재 Windows 사용자에게 등록</li><li>브라우저 재시작 후 서버 주소로 접속</li></ul><a class="button secondary" href="./downloads/ClassroomLive-Participant.zip?v=20261207-lan12" download>참가자 PC용 ZIP 받기 · 인증서 도구</a><a class="inline-link" href="./certificate.html">인증서만 설치하는 순서 보기</a><small>Windows 10/11 · 이 다운로드에는 인증서가 없으므로 운영자의 classroom-ca.crt가 필요합니다.</small></article>
+    </div><p class="role-note"><strong>운영자가 CERTIFICATE_SETUP.zip을 전달했나요?</strong> 해당 서버의 공개 CA와 같은 등록 도구가 함께 들어 있습니다. 이 경우 위 참가자용 도구를 추가로 받을 필요 없이, 받은 ZIP의 Install-Certificate.vbs를 실행하세요.</p></div></section>
+
+    <section id="connection" class="section connection-section" aria-labelledby="connection-title"><div class="container"><div class="connection-grid"><div><p class="eyebrow">첫 접속을 위한 안내</p><h2 id="connection-title">인증서는 왜<br>한 번 등록하나요?</h2><p>브라우저는 카메라·마이크·화면 공유를 신뢰할 수 있는 HTTPS 환경에서 사용하도록 제한합니다. 현재 프로그램은 인터넷·도메인·공인 인증서 없이 내부 IP로 접속하므로, 각 PC에 서버의 인증서 발급자(CA)를 처음 한 번 등록합니다.</p><a class="inline-link" href="./certificate.html">인증서와 접속 문제 자세히 보기</a></div><ol class="connection-steps"><li><span>01</span><div><h3>해당 서버의 인증서를 받기</h3><p>운영자에게 공개 CA와 SHA-256 지문, 접속 주소를 받습니다. 인증서는 서버마다 다릅니다.</p></div></li><li><span>02</span><div><h3>지문을 확인하고 직접 등록 승인</h3><p>현재 Windows 사용자의 루트 인증서 목록에 등록합니다. 확인한 원본만 사용하세요.</p></div></li><li><span>03</span><div><h3>브라우저를 다시 열고 주소로 접속</h3><p>Chrome/Edge의 모든 창을 닫고 다시 엽니다. 같은 사용자·같은 CA라면 이후에는 재등록하지 않습니다.</p></div></li></ol></div><p class="connection-footnote">인증서 등록은 카메라·마이크 사용 동의를 대신하지 않습니다. 기기 권한 허용과 공유할 화면 선택은 브라우저에서 별도로 진행합니다. 조직 정책으로 등록이 제한되면 담당자에게 요청하세요.</p></div></section>
 
     <section id="workflow" class="section" aria-labelledby="workflow-title">
       <div class="container">
         <div class="section-intro">
-          <p class="eyebrow">왜 만들었나요</p>
+          <p class="eyebrow">함께 작업하는 방식</p>
           <h2 id="workflow-title">방에 들어가 화면을 공유하고<br>대화를 이어가세요.</h2>
           <p>회의, 발표, 스터디에 필요한 비밀번호 방, 코드 채팅, 운영 도구를 같은 네트워크에서 사용할 수 있습니다.</p>
         </div>
@@ -88,12 +75,13 @@
     <section id="latest" class="section" aria-labelledby="latest-title">
       <div class="container">
         <div class="section-head">
-          <div><h2 id="latest-title">처음 들어갈 때부터 대화를 저장할 때까지</h2></div>
-          <p>입장, 화면 공유, 대화, 운영까지 달라진 사용 흐름입니다.</p>
+          <div><h2 id="latest-title">12명 방과 공유·통화를 위한 설정</h2></div>
+          <p>화질 목표와 실제 환경의 차이를 확인하고, 내 PC와 네트워크에 맞춰 선택합니다.</p>
         </div>
+        <div class="quality-summary"><div><strong>720p / 30fps</strong><span>기본 카메라 화질 목표</span></div><div><strong>1080p 또는 360p</strong><span>고화질·부하 감소 선택</span></div><p>통화 화질을 바꿔도 화면 공유 설정은 유지합니다. 실제 해상도·FPS·수신 화질은 PC와 네트워크에 따라 달라집니다. 12대 PC의 동시 고화질 성능은 아직 검증하지 않았습니다.</p></div>
         <div class="workflow-grid">
           <article class="workflow-item"><h3>방을 바로 찾기</h3><p>방을 검색하거나 내가 만든 방만 볼 수 있습니다. 방장은 기존 참여자를 내보내지 않고 새 입장만 잠글 수 있습니다. 최근 들어간 방은 이 브라우저에만 표시되며 비밀번호는 저장하지 않습니다.</p></article>
-          <article class="workflow-item"><h3>입장 전에 소리 확인</h3><p>마이크 입력 막대와 스피커 테스트로 소리를 확인합니다. 연결 도움말에서 화면과 통화 상태를 확인하고, 통화를 끊지 않고 손을 들어 발언 의사를 표시할 수 있습니다.</p></article>
+          <article class="workflow-item"><h3>입장 전에 기기와 화질 확인</h3><p>카메라는 기본 720p·30fps 목표로 시작하며 1080p·30fps 또는 360p·15fps로 바꿀 수 있습니다. 실제 캡처 해상도와 송신 상한 합계를 표시합니다. 마이크 입력 막대와 스피커 테스트로 소리를 확인합니다. 연결 도움말에서 화면과 통화 상태를 확인하고, 통화를 끊지 않고 손을 들어 발언 의사를 표시할 수 있습니다.</p></article>
           <article class="workflow-item"><h3>공유 화면을 작은 창으로</h3><p>지원되는 브라우저에서 공유 화면을 별도 창에 띄우고 채팅이나 화상 통화를 이어갑니다. 재연결해도 참여자별 음소거가 유지됩니다. 연결이 느리면 720p·15fps 프리셋을 선택하거나 공유 중에 바로 부하를 줄일 수 있습니다. 시작 전에 선택한 공유 설정은 이 브라우저에서 다시 열어도 유지됩니다.</p></article>
           <article class="workflow-item"><h3>방의 대화 가져가기</h3><p>메시지에 답장하고, 방장은 공지나 참고 메시지를 대화 위에 고정할 수 있습니다. 전송 키는 Enter 또는 Ctrl+Enter로 설정합니다. 보관된 대화는 이름이나 내용으로 검색하고, 일반 메시지와 코드만 따로 찾아볼 수 있습니다. 자동 복사가 차단되면 선택된 메시지를 직접 복사할 수 있고, 보관된 대화 전체는 TXT로 저장할 수 있습니다. 좁은 화면에서는 상단 버튼으로 화면·통화·대화로 이동하고, 글자 크기와 전송 키는 대화 설정에서 바꿉니다.</p></article>
         </div>
@@ -222,7 +210,7 @@
             </aside>
           </div>
         </div>
-        <div class="demo-caption"><strong id="demo-title">비밀번호 방</strong><p id="demo-description">이름이나 초대 코드와 비밀번호로 협업 공간에 입장합니다. 실제 서비스는 방마다 공유자를 포함해 최대 8개 접속을 허용합니다.</p></div>
+        <div class="demo-caption"><strong id="demo-title">비밀번호 방</strong><p id="demo-description">이름이나 초대 코드와 비밀번호로 협업 공간에 입장합니다. 실제 서비스는 방마다 공유자를 포함해 최대 12개 접속을 허용합니다.</p></div>
         <div style="margin-top:18px;text-align:right"><button id="reset-demo" class="text-button" type="button">체험 처음으로</button></div>
         <noscript><p>예시 체험 조작에는 JavaScript가 필요합니다. 프로젝트 설명과 설치 안내는 그대로 읽을 수 있습니다.</p></noscript>
       </div>
@@ -274,7 +262,7 @@
         </div>
         <ol class="media-guide-list">
           <li><strong>발표자 화면 공유</strong><p><b>화면 공유 시작</b>을 누르고 브라우저에서 공유할 탭이나 창을 선택합니다. 한 번에 한 명이 공유할 수 있습니다. 지원되는 브라우저에서는 <b>화면을 작은 창으로 보기</b>로 공유 화면을 띄워 두고 채팅이나 통화를 계속할 수 있습니다.</p></li>
-          <li><strong>참여자 화상 통화</strong><p><b>통화 입장 설정</b>에서 카메라를 미리 보고, 마이크 입력 막대와 스피커 테스트로 소리를 확인합니다. 기기가 없거나 권한을 줄 수 없다면 <b>듣기만 참여</b>를 선택하세요. 원하면 기기 선택을 이 브라우저에만 기억하도록 설정할 수 있습니다.</p></li>
+          <li><strong>참여자 화상 통화</strong><p><b>통화 입장 설정</b>에서 카메라를 미리 보고, 카메라는 기본 720p·30fps 목표로 시작하며 1080p·30fps 또는 360p·15fps로 바꿀 수 있습니다. 실제 캡처 해상도와 송신 상한 합계를 표시합니다. 마이크 입력 막대와 스피커 테스트로 소리를 확인합니다. 기기가 없거나 권한을 줄 수 없다면 <b>듣기만 참여</b>를 선택하세요. 원하면 기기 선택을 이 브라우저에만 기억하도록 설정할 수 있습니다.</p></li>
           <li><strong>공유와 통화를 따로 조작</strong><p>통화에서 나가도 공유 화면은 유지됩니다. 발표자가 공유를 중지해도 통화는 계속됩니다. 통화 연결이 끊기면 <b>통화 다시 연결</b>을 사용하세요.</p></li>
         </ol>
         <div class="validation-note" id="quick-check">
@@ -304,7 +292,7 @@
           <div class="validation-note"><h3>화면 공유와 화상 통화 검증</h3><p>한 PC의 Edge 두 세션에서 합성 카메라·마이크와 공유 화면을 전송했습니다. 통화를 재연결한 뒤 화면 공유와 통화가 5분간 함께 유지됐고, 참여자별 음소거도 유지됐습니다. 작은 창을 열고 닫는 동작과 스피커 테스트 재생 시작을 확인했습니다.</p></div>
           <div class="validation-note"><h3>첫 접속과 대화 저장 검증</h3><p>새 Edge 세션 8개가 동시에 초대 링크를 열어 모두 로그인 화면에 도달했습니다. 방 검색과 내가 만든 방 필터를 확인했고, 합성 메시지 55개가 담긴 TXT를 실제로 내려받아 순서를 확인했습니다. 외부 글꼴 요청을 제거하고 첫 화면의 JavaScript를 한 파일로 불러오도록 구성했습니다.</p></div>
           <div class="validation-note" id="release-verification"><h3>설치와 운영 검증</h3><p>Windows 설치 검사 36개와 한글 경로의 서버 시작·재시작·데이터 보존을 확인했습니다. 방 잠금, 고정, 검색과 관리자 가입 제어에 대한 Java 권한 테스트도 통과했습니다.</p></div>
-          <div class="validation-note"><h3>실제 사용 환경에서 더 확인할 것</h3><p>여러 PC의 영상 품질, 8대 PC 동시 영상, 장시간 사용은 이번 검증에 포함하지 않았습니다. 실제 화면 선택 창, 서로 다른 PC와 기기 조합, 여러 명이 동시에 통화할 때의 품질은 현장에서 확인해야 합니다. 사용 중인 네트워크의 PC 간 통신 정책과 PC 성능에 따라 연결·화질이 달라집니다.</p><p>이 사이트의 예시 체험은 서버 로그인이나 실제 영상 전송을 수행하지 않습니다.</p><a class="inline-link" href="https://github.com/breadhun0814/classroom-live-java/blob/main/docs/AUDIT_INSTALL_2026-11-27.md">사이트 점검·설치 검증 기록</a> <a class="inline-link" href="https://github.com/breadhun0814/classroom-live-java/blob/main/docs/VERIFICATION_2026-11-27.md">기능별 검증 기록</a></div>
+          <div class="validation-note"><h3>실제 사용 환경에서 더 확인할 것</h3><p>여러 PC의 영상 품질, 12대 PC 동시 영상, 장시간 사용은 이번 검증에 포함하지 않았습니다. 실제 화면 선택 창, 서로 다른 PC와 기기 조합, 여러 명이 동시에 통화할 때의 품질은 현장에서 확인해야 합니다. 사용 중인 네트워크의 PC 간 통신 정책과 PC 성능에 따라 연결·화질이 달라집니다.</p><p>이 사이트의 예시 체험은 서버 로그인이나 실제 영상 전송을 수행하지 않습니다.</p><a class="inline-link" href="https://github.com/breadhun0814/classroom-live-java/blob/main/docs/AUDIT_INSTALL_2026-11-27.md">사이트 점검·설치 검증 기록</a> <a class="inline-link" href="https://github.com/breadhun0814/classroom-live-java/blob/main/docs/VERIFICATION_2026-11-27.md">기능별 검증 기록</a></div>
         </div>
       </div>
     </section>
@@ -326,7 +314,8 @@
     </section>
     <section id="install" class="section" aria-labelledby="install-title">
       <div class="container">
-        <div class="install-panel"><div><p class="eyebrow">내 네트워크에서 실행하기</p><h2 id="install-title">압축을 풀고,<br>시작 파일 하나로.</h2><p>Windows 64비트용 ZIP에 Java 실행 환경을 함께 담았습니다. 압축을 모두 풀고 <strong class="file-name">ClassroomLive.exe</strong>를 실행하면 됩니다. 첫 설정부터 바탕화면 서버 앱까지 명령 창 없이 이어집니다. Java를 따로 설치하거나 다운로드할 필요가 없습니다.</p></div><div class="install-actions"><a class="button" href="./downloads/ClassroomLive-Windows.zip?v=20261202-portable1" download>Windows ZIP 받기 · Java 포함</a><a class="button secondary" href="./install.html">서버·참여자 설치 안내</a><a class="text-button" href="https://github.com/breadhun0814/classroom-live-java/archive/refs/heads/main.zip">개발용 전체 소스 ZIP</a></div></div>
+        <div class="install-panel"><div><p class="eyebrow">내부망에서 실제 사용하기</p><h2 id="install-title">서버는 앱으로,<br>참가자는 브라우저로.</h2><p>서버용 ZIP과 참가자 인증서 도구를 구분해 받으세요. 같은 내부망에서 PC 간 통신이 가능해야 하며 사용하는 동안 서버 PC를 켜 둡니다.</p></div><div class="install-actions"><a class="button" href="./downloads/ClassroomLive-Windows.zip?v=20261207-lan12" download>서버 PC용 ZIP · Java 포함</a><a class="button secondary" href="./downloads/ClassroomLive-Participant.zip?v=20261207-lan12" download>참가자 PC용 ZIP · 인증서 도구</a><a class="text-button" href="./install.html">서버 설치 안내</a><a class="text-button" href="./certificate.html">참가자 설치 안내</a><a class="text-button" href="https://github.com/breadhun0814/classroom-live-java">GitHub 소스 보기</a></div></div>
+        <div class="validation-note"><h3>내부망에서 처음 접속할 때</h3><p>참가자는 운영자가 전달한 <strong>CERTIFICATE_SETUP.zip</strong>으로 인증서만 최초 1회 등록합니다. 이후에는 Chrome/Edge에서 서버 주소로 접속합니다. 인터넷·도메인·공인 인증서가 없는 현재 구성의 준비 절차이며, 참가자에게 Java나 서버 앱은 필요 없습니다.</p><p>방 정원은 공유자를 포함해 최대 12명입니다. 카메라는 720p·30fps를 기본 목표로 하며 1080p·30fps, 360p·15fps를 선택할 수 있습니다. 통화 설정을 바꿔도 화면 공유 설정은 유지됩니다. 실제 화질은 PC·카메라·내부망 상태에 따라 달라지며 12명 동시 고화질 성능은 아직 검증하지 않았습니다.</p><a class="inline-link" href="./certificate.html">인증서만 설치하는 방법</a></div>
         <div id="presentation-files" class="presentation-downloads" aria-labelledby="presentation-title"><h3 id="presentation-title">5분 발표자료와 대본</h3><p>사용한 기술부터 Java 포함 실행, PC별 IP 자동 입력, 최초 인증서 승인까지 8장으로 정리했습니다.</p><div class="presentation-actions"><a class="button secondary" href="./docs/presentation/ClassroomLive-Presentation.pdf?v=20261202" download>발표자료 PDF</a><a class="button secondary" href="./docs/presentation/ClassroomLive-Script.pdf?v=20261202" download>발표 대본 PDF</a><a class="text-button" href="./docs/presentation/ClassroomLive-Presentation.pptx?v=20261202" download>편집용 PowerPoint</a></div></div>
         <div class="install-note"><svg aria-hidden="true"><use href="#i-info"/></svg><p>이 포트폴리오는 GitHub Pages에서 제공하는 정적 사이트입니다. 실제 화면 공유·화상 통화·회원가입·채팅은 실행 중인 로컬 Java 서버의 HTTPS 주소에서 사용합니다.</p></div>
       </div>

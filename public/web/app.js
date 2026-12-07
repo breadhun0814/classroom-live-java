@@ -119,7 +119,7 @@
       for (const room of data.rooms) {
         const row = document.createElement('div'); row.className = 'room-row';
         const info = document.createElement('div'); const title = document.createElement('strong'); title.textContent = room.title;
-        const detail = document.createElement('span'); detail.className = 'muted'; setUiElement(detail,`비밀번호 필요 · ${room.member_count}/8명${room.is_owner ? ' · 내가 만든 방' : ''}`);
+        const detail = document.createElement('span'); detail.className = 'muted'; setUiElement(detail,`비밀번호 필요 · ${room.member_count}/12명${room.is_owner ? ' · 내가 만든 방' : ''}`);
         info.append(title,detail);
         if (room.join_locked) { const lock=document.createElement('span');setUiElement(lock,'새 입장 잠김');info.append(lock); }
         const button = document.createElement('button'); setUiElement(button,'이 방 선택');
@@ -198,7 +198,56 @@
     if (button.dataset.uiText !== label) ui('screen-pip', label);
   }
   function clearVideo() { void closeScreenPip(); $('screen').srcObject = null; refreshScreenPip(); $('screen').style.width=''; $('screen').style.height=''; $('video-card').scrollTop=0; $('video-card').scrollLeft=0; $('screen').onloadeddata=null; $('screen').onplaying=null; showCaptureStats(); $('empty-screen').hidden = false; ui('video-status','공유 대기 중'); ui('quality-stats','실제 전송 품질은 화면 연결 후 표시됩니다.'); ui('fullscreen-stats',''); }
-  const call = { id: null, stream: null, local: null, peers: new Map(), changing: new Map(), mutedPeers: new Set() };
+  const call = { id: null, stream: null, local: null, peers: new Map(), changing: new Map(), mutedPeers: new Set(), quality: 'balanced' };
+  const callQualityProfiles = Object.freeze({
+    low: {width:640,height:360,fps:15,bitrate:600000},
+    balanced: {width:1280,height:720,fps:30,bitrate:1500000},
+    high: {width:1920,height:1080,fps:30,bitrate:3500000}
+  });
+  const callQualitySelect=$('call-quality');
+  try { const saved=localStorage.getItem('classroom-call-quality');if(Object.hasOwn(callQualityProfiles,saved))call.quality=saved; } catch {}
+  callQualitySelect.value=call.quality;
+  const callProfile=()=>callQualityProfiles[call.quality]||callQualityProfiles.balanced;
+  const cameraConstraints=profile=>({width:{ideal:profile.width},height:{ideal:profile.height},frameRate:{ideal:profile.fps,max:profile.fps}});
+  function updateCallQualityStatus(){
+    if(!call.stream){$('call-quality-status').textContent='';return;}
+    const p=callProfile(),s=callTrack('video')?.getSettings?.();
+    let text=tr('카메라 목표')+` ${p.height}p · ${p.fps}fps`;
+    if(s?.width&&s?.height)text+=' · '+tr('실제 캡처')+` ${s.width}×${s.height}${s.frameRate?' · '+Math.round(s.frameRate)+'fps':''}`;
+    if(call.peers.size)text+=' · '+tr('카메라 송신 상한 합계')+` ${(call.peers.size*p.bitrate/1000000).toFixed(1)} Mbps`;
+    if([...call.peers.values()].some(peer=>peer.cameraQualityApplied===false))text+=' · '+tr('일부 통화 화질 설정을 적용하지 못했습니다.');
+    if(call.peers.size>=5)text+=' · '+tr('참여자가 많습니다. PC 부하와 유선 연결을 확인하세요.');
+    ui('call-quality-status',text);
+  }
+  function configureCallPeer(peer){
+    peer.qualityQueue=(peer.qualityQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(call.peers.get(peer.id)!==peer||peer.pc.signalingState!=='stable'||!peer.pc.remoteDescription)return;
+      for(const kind of ['audio','video']){
+        const sender=peer.senders?.[kind];if(!sender?.track||!sender.getParameters||!sender.setParameters)continue;
+        const makeParameters=withPreference=>{
+          const p=sender.getParameters();if(!p.encodings?.length)throw new Error('No negotiated encodings');
+          for(const encoding of p.encodings){encoding.maxBitrate=kind==='video'?callProfile().bitrate:64000;if(kind==='video'){encoding.maxFramerate=callProfile().fps;encoding.scaleResolutionDownBy=1;}}
+          if(kind==='video'){if(withPreference)p.degradationPreference='maintain-resolution';else delete p.degradationPreference;}return p;
+        };
+        try{await sender.setParameters(makeParameters(true));if(kind==='video')peer.cameraQualityApplied=true;}
+        catch{try{await sender.setParameters(makeParameters(false));if(kind==='video')peer.cameraQualityApplied=true;}catch{if(kind==='video')peer.cameraQualityApplied=false;}}
+      }
+      if(call.peers.get(peer.id)===peer)updateCallQualityStatus();
+    });
+    return peer.qualityQueue;
+  }
+  async function changeCallQuality(){
+    const requested=callQualitySelect.value,stream=call.stream;
+    if(!Object.hasOwn(callQualityProfiles,requested)||call.changing.has('video')){callQualitySelect.value=call.quality;return;}
+    const operation=Symbol('quality');call.changing.set('video',operation);callQualitySelect.disabled=true;$('call-confirm').disabled=true;updateCallControls();
+    try{
+      const track=callTrack('video');if(track?.applyConstraints)await track.applyConstraints(cameraConstraints(callQualityProfiles[requested]));
+      if(call.stream!==stream)return;
+      call.quality=requested;try{localStorage.setItem('classroom-call-quality',requested);}catch{}
+      await Promise.all([...call.peers.values()].map(configureCallPeer));updateCallQualityStatus();
+    }catch{callQualitySelect.value=call.quality;reportCallDevice('통화 화질을 바꾸지 못했습니다. 기존 카메라와 화면 공유는 유지됩니다.');}
+    finally{if(call.changing.get('video')===operation)call.changing.delete('video');callQualitySelect.disabled=call.changing.has('video');$('call-confirm').disabled=call.changing.size>0;updateCallControls();}
+  }
   function callTile(name, muted) {
     const tile = document.createElement('figure');
     const video = document.createElement('video');
@@ -251,6 +300,7 @@
     for (const id of ['call-mic','call-camera','call-leave','call-play','call-settings','call-reconnect']) $(id).hidden = true;
     $('call-join').hidden = false;
     ui('call-status', '');
+    $('call-quality-status').textContent='';callQualitySelect.disabled=false;
     if ($('connection-help').open) renderConnectionHelp();
   }
   function pollCallNow() {
@@ -394,6 +444,7 @@
     ui('call-setup-status', call.id ? '' : '카메라와 마이크는 꺼져 있습니다. 원하는 기기만 켜고 입장하세요.');
     updateCallControls();
     void refreshCallDevices(call.stream);
+    updateCallQualityStatus();
   }
   function closeCallSetup() {
     stopMicCheck();
@@ -436,6 +487,7 @@
       const active = Boolean(callTrack(kind));
       for (const button of [$(id), $('call-preview-' + kind)]) {
         button.setAttribute('aria-pressed', String(active));
+        button.disabled=call.changing.has(kind);
         ui(button.id, active ? on : off);
       }
     }
@@ -444,6 +496,7 @@
     if (call.local) call.local.hidden = !camera;
     ui('call-confirm', call.id ? '완료' : camera || callTrack('audio') ? '통화 참여' : '듣기만 참여');
     updateMicCheck();
+    updateCallQualityStatus();
   }
   async function changeCallTrack(kind, enable, useRemembered=true) {
     const stream = call.stream;
@@ -456,18 +509,20 @@
     const previous = callTrack(kind);
     const operation = Symbol(kind);
     call.changing.set(kind, operation);
+    callQualitySelect.disabled=call.changing.has('video');
     $('call-confirm').disabled = true;
     if ($('call-setup').open) ui('call-setup-status', '');
     let next;
     try {
       if (enable) {
         const constraints = kind === 'video'
-          ? { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 15 } }
+          ? cameraConstraints(callProfile())
           : { echoCancellation: true, noiseSuppression: true };
         if (select.value) constraints.deviceId = { exact: select.value };
         else if (useRemembered && rememberedDevice(kind)) constraints.deviceId = { ideal: rememberedDevice(kind) };
         const media = await navigator.mediaDevices.getUserMedia({ [kind]: constraints });
         [next] = media.getTracks();
+        if(kind==='video'&&next)next.contentHint='motion';
         if (call.stream !== stream) { media.getTracks().forEach(track => track.stop()); return; }
       }
       if (previous) stream.removeTrack(previous);
@@ -491,6 +546,7 @@
       }));
       previous?.stop();
       if (call.stream !== stream) return;
+      await Promise.all([...call.peers.values()].map(configureCallPeer));
       updateCallControls();
       if (call.id) { updateCallStatus(); pollCallNow(); }
       if (next) await refreshCallDevices(stream);
@@ -512,6 +568,8 @@
       if (call.changing.get(kind) === operation) {
         call.changing.delete(kind);
         $('call-confirm').disabled = call.changing.size > 0;
+        callQualitySelect.disabled=call.changing.has('video');
+        updateCallControls();
       }
     }
   }
@@ -570,7 +628,7 @@
         if (call.peers.get(id) === peer) $('call-play').hidden = false;
       });
     };
-    pc.onconnectionstatechange = updateCallStatus;
+    pc.onconnectionstatechange = () => {updateCallStatus();if(pc.connectionState==='connected')void configureCallPeer(peer);};
     return peer;
   }
   async function applyCall(data, pollCallId) {
@@ -624,11 +682,12 @@
           }
           await describeCall(peer, 'answer');
         }
+        await configureCallPeer(peer);
       } catch {
         peer.failed = true;
       }
     }
-    if (call.id === pollCallId) updateCallStatus();
+    if (call.id === pollCallId) {updateCallStatus();updateCallQualityStatus();}
   }
   function cleanup() {
     $('connection-help').open = false;
@@ -790,7 +849,7 @@
     $('room-name').textContent = data.room.title; $('room-code-label').textContent = `ROOM / ${data.room.code}`;
     $('close-room').hidden = data.room.owner_id !== state.user.id;
     renderRoomLock(data.room);
-    ui('member-count',`(${data.members.length}/8)`); $('members').replaceChildren();
+    ui('member-count',`(${data.members.length}/12)`); $('members').replaceChildren();
     const present = new Set(data.members.map(m => m.client_id));
     for (const id of [...state.peers.keys()]) if (!present.has(id)) closePeer(id);
     const callCount=data.members.filter(member=>member.call_id).length;
@@ -1197,7 +1256,7 @@
     adminRoomOffset = data.offset; delete $('admin-rooms').dataset.uiText; $('admin-rooms').replaceChildren();
     for (const room of data.rooms) {
       const row = document.createElement('div'); row.className = 'room-row'; const info = document.createElement('div');
-      const title = document.createElement('strong'); title.textContent = room.title; const meta = document.createElement('span'); meta.className = 'muted'; setUiElement(meta,`${room.code} · ${room.member_count}/8명`);
+      const title = document.createElement('strong'); title.textContent = room.title; const meta = document.createElement('span'); meta.className = 'muted'; setUiElement(meta,`${room.code} · ${room.member_count}/12명`);
       info.append(title,meta); const buttons = document.createElement('div'); buttons.className = 'actions';
       buttons.append(actionButton('참여 회원 보기',()=>loadAdminMembers(room)),actionButton('방 삭제',async () => {
         if (!ask(`「${room.title}」 방과 대화 기록을 삭제할까요?`)) return;
@@ -1727,6 +1786,7 @@
   window.addEventListener('offline', () => { ui('connection-status','오프라인');$('connection-status').classList.add('offline');notice('로컬 네트워크 연결이 끊겼습니다. 연결되면 자동으로 다시 시도합니다.', true); });
   bind('call-join', 'click', openCallSetup);
   bind('call-settings', 'click', openCallSetup);
+  callQualitySelect.addEventListener('change',()=>{void changeCallQuality();});
   bind('call-speaker-test', 'click', playSpeakerTest);
   bind('call-cancel', 'click', closeCallSetup);
   $('call-setup').addEventListener('cancel', event => { event.preventDefault(); closeCallSetup(); });

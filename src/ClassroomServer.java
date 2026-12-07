@@ -20,6 +20,7 @@ import java.util.zip.*;
 /** Self-contained Java 17 classroom HTTPS server. No external runtime dependencies. */
 public class ClassroomServer {
     static final String COOKIE="__Host-classroom";
+    static final int ROOM_CAPACITY=12;
     static final SecureRandom RANDOM=new SecureRandom();
     static final Set<String> ADMIN_OPS=Set.of("live_admin_list_users","live_admin_list_audit","live_admin_signup_policy","live_admin_set_suspension","live_admin_room_members","live_admin_kick","live_admin_delete_room");
     static Path base=Path.of("").toAbsolutePath();
@@ -162,7 +163,7 @@ public class ClassroomServer {
                     int requested=(int)Math.max(0,Math.min(num(a.get("p_offset")),10000));
                     int lastPage=Math.max(0,all.size()-1)/50*50;
                     int off=Math.min(requested,lastPage);
-                    List<Object> result=new ArrayList<>();for(Map<String,Object> r:all.subList(Math.min(off,all.size()),Math.min(off+50,all.size()))){long n=members.values().stream().filter(m->Objects.equals(m.get("room_id"),r.get("id"))&&num(m.get("seen"))>t-45000).count();result.add(obj("id",r.get("id"),"code",r.get("code"),"title",r.get("title"),"created_at",iso(r.get("created")),"is_owner",Objects.equals(r.get("owner_id"),userId),"member_count",n,"join_locked",yes(r.get("join_locked"))));}return obj("rooms",result,"total",all.size(),"offset",off,"has_more",off+50<all.size());
+                    List<Object> result=new ArrayList<>();for(Map<String,Object> r:all.subList(Math.min(off,all.size()),Math.min(off+50,all.size()))){long n=members.values().stream().filter(m->Objects.equals(m.get("room_id"),r.get("id"))&&num(m.get("seen"))>t-45000).count();result.add(obj("id",r.get("id"),"code",r.get("code"),"title",r.get("title"),"created_at",iso(r.get("created")),"is_owner",Objects.equals(r.get("owner_id"),userId),"member_count",n,"capacity",ROOM_CAPACITY,"join_locked",yes(r.get("join_locked"))));}return obj("rooms",result,"total",all.size(),"offset",off,"has_more",off+50<all.size());
                 }
                 case "live_create_room":{
                     String title=text(a.get("p_title"),1,60,"방 이름",true),pw=text(a.get("p_password"),6,64,"방 비밀번호",false),cid=client(a.get("p_client"));
@@ -179,7 +180,7 @@ public class ClassroomServer {
                         map(data.get("limits")).remove("join:"+userId);
                         throw new UserError("이 방은 새 입장이 잠겨 있습니다. 방장에게 문의하세요.");
                     }
-                    long count=members.values().stream().filter(m->Objects.equals(m.get("room_id"),rid)&&!Objects.equals(m.get("client_id"),cid)&&num(m.get("seen"))>t-45000).count();if(count>=8)throw new UserError("방이 가득 찼습니다. 최대 8명까지 입장할 수 있습니다.");
+                    long count=members.values().stream().filter(m->Objects.equals(m.get("room_id"),rid)&&!Objects.equals(m.get("client_id"),cid)&&num(m.get("seen"))>t-45000).count();if(count>=ROOM_CAPACITY)throw new UserError("방이 가득 찼습니다. 최대 "+ROOM_CAPACITY+"명까지 입장할 수 있습니다.");
                     map(data.get("limits")).remove("join:"+userId);save();members.put(memberKey(rid,cid),obj("room_id",rid,"client_id",cid,"user_id",userId,"name",u.get("nickname"),"seen",t));return obj("room_id",rid,"code",r.get("code"));
                 }
                 case "live_close_room":{
@@ -218,7 +219,7 @@ public class ClassroomServer {
                     members.values().removeIf(m->num(m.get("seen"))<t-86400000);signals.removeIf(s->num(s.get("created"))<t-600000);
                     if(share!=null){Map<String,Object> source=members.get(memberKey(rid,str(share.get("client"))));if(source==null||num(source.get("seen"))<t-45000){shares.remove(rid);share=null;}}
                     Map<String,Object> pinned=roomMessage(rid,num(room.get("pinned_message")));
-                    Map<String,Object> rs=obj("pinned_message",pinned==null?null:message(pinned),"id",rid,"code",room.get("code"),"title",room.get("title"),"owner_id",room.get("owner_id"),"join_locked",yes(room.get("join_locked")),"share_client",share==null?null:share.get("client"),"share_epoch",share==null?null:share.get("epoch"));
+                    Map<String,Object> rs=obj("capacity",ROOM_CAPACITY,"pinned_message",pinned==null?null:message(pinned),"id",rid,"code",room.get("code"),"title",room.get("title"),"owner_id",room.get("owner_id"),"join_locked",yes(room.get("join_locked")),"share_client",share==null?null:share.get("client"),"share_epoch",share==null?null:share.get("epoch"));
                     List<Object> ms=new ArrayList<>();for(Map<String,Object> m:members.values())if(Objects.equals(m.get("room_id"),rid)&&num(m.get("seen"))>t-45000)ms.add(obj("client_id",m.get("client_id"),"user_id",m.get("user_id"),"name",m.get("name"),"call_id",m.get("call_id"),"call_camera",yes(m.get("call_camera")),"hand_raised",yes(m.get("hand_raised"))));
                     long after=Math.max(0,num(a.get("p_after_message"))),afterSignal=Math.max(0,num(a.get("p_after_signal")));List<Map<String,Object>> msgs=list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)&&num(m.get("id"))>after).toList();if(after==0)msgs=msgs.subList(Math.max(0,msgs.size()-100),msgs.size());else msgs=msgs.subList(0,Math.min(100,msgs.size()));List<Object> ss=new ArrayList<>();String epoch=share==null?null:str(share.get("epoch"));for(Map<String,Object> s:signals)if(Objects.equals(s.get("room_id"),rid)&&Objects.equals(s.get("recipient"),cid)&&num(s.get("id"))>afterSignal&&(str(s.get("kind")).startsWith("call-")||Objects.equals(s.get("epoch"),epoch))&&ss.size()<200)ss.add(obj("id",s.get("id"),"sender",s.get("sender"),"epoch",s.get("epoch"),"kind",s.get("kind"),"payload",s.get("payload")));
                     return obj("room",rs,"members",ms,"messages",msgs.stream().map(this::message).toList(),"signals",ss);
@@ -386,7 +387,30 @@ public class ClassroomServer {
         return HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(root.getEncoded()));
     }
     static X509Certificate readCert(Path p)throws Exception{try(InputStream in=Files.newInputStream(p)){return (X509Certificate)java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(in);}}
+    static synchronized Path certificatePack(Path dir,Map<String,Object> cfg)throws Exception{
+        Path ca=dir.resolve("tls/classroom-ca.crt");X509Certificate cert=readCert(ca);cert.checkValidity();
+        if(cert.getBasicConstraints()<0)throw new UserError("CA 인증서가 아닙니다.");
+        String fp=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded())).toUpperCase(Locale.ROOT);
+        String url="https://"+str(cfg.get("server_ip"))+":"+num(cfg.get("port"))+"/";
+        byte[] script;try(InputStream in=ClassroomServer.class.getResourceAsStream("/client-certificate.ps1")){if(in==null)throw new IOException("인증서 설치 도구가 없습니다. 앱 전체를 업데이트하세요.");script=in.readAllBytes();}
+        String ps=new String(script,StandardCharsets.UTF_8).replace("\uFEFF","").replace("\r\n","\n").replace("\n","\r\n");
+        Map<String,byte[]> files=new LinkedHashMap<>();files.put("classroom-ca.crt",Files.readAllBytes(ca));
+        files.put("certificate.json",Json.encode(obj("sha256",fp,"url",url)).getBytes(StandardCharsets.UTF_8));
+        files.put("Install-Certificate.ps1",("\uFEFF"+ps).getBytes(StandardCharsets.UTF_8));
+        String launcher="Set sh = CreateObject(\"WScript.Shell\")\r\nSet fs = CreateObject(\"Scripting.FileSystemObject\")\r\nscript = fs.BuildPath(fs.GetParentFolderName(WScript.ScriptFullName), \"Install-Certificate.ps1\")\r\nsh.Run \"powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"\"\" & script & \"\"\"__MODE__\", 0, False\r\n";
+        files.put("Install-Certificate.vbs",launcher.replace("__MODE__","").getBytes(StandardCharsets.US_ASCII));
+        files.put("Remove-Certificate.vbs",launcher.replace("__MODE__"," -Remove").getBytes(StandardCharsets.US_ASCII));
+        String guide="Classroom Live · 참가자 인증서 전용 설치\r\n\r\n1. 운영자가 제공한 ZIP 전체를 압축 해제합니다.\r\n2. Install-Certificate.vbs를 더블 클릭합니다. 명령 창 없이 확인 창이 열립니다.\r\n3. 운영자에게 별도로 확인한 SHA-256과 창의 지문을 비교한 뒤 등록을 승인합니다.\r\n4. Chrome/Edge의 모든 창을 닫고 다시 열어 접속 주소를 입력합니다.\r\n\r\n접속 주소: "+url+"\r\nCA SHA-256: "+fp+"\r\n\r\nWindows 10/11의 현재 사용자 계정에 CA만 등록합니다. Java·서버 앱 설치, 바탕화면 변경은 없습니다.\r\n이 CA가 발급한 인증서를 신뢰하므로 확인한 서버의 원본만 등록하세요.\r\n최초 1회만 필요합니다. 사용자 계정이나 서버 CA가 바뀌면 다시 등록합니다.\r\n운영자가 서버 IP를 바꾸면 새 접속 주소를 받으세요. CA가 같으면 재등록할 필요가 없습니다.\r\n회사·학교 정책으로 막히면 담당자에게 요청하세요. Firefox는 인증서 신뢰 정책을 별도로 확인하세요.\r\n제거: Remove-Certificate.vbs에서 확인 후 이 ZIP의 CA만 현재 사용자 저장소에서 제거합니다.\r\nVBS 실행이 제한되면 classroom-ca.crt를 열어 인증서 설치 → 현재 사용자 → 신뢰할 수 있는 루트 인증 기관을 직접 선택하거나 담당자에게 요청하세요.\r\n";
+        files.put("READ_ME.txt",("\uFEFF"+guide).getBytes(StandardCharsets.UTF_8));
+        Path target=dir.resolve("CERTIFICATE_SETUP.zip"),temp=Files.createTempFile(dir,"certificate-pack-",".tmp");
+        try{
+            try(ZipOutputStream out=new ZipOutputStream(Files.newOutputStream(temp),StandardCharsets.UTF_8)){for(var item:files.entrySet()){out.putNextEntry(new ZipEntry(item.getKey()));out.write(item.getValue());out.closeEntry();}}
+            Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING);
+        }finally{Files.deleteIfExists(temp);}
+        return target;
+    }
     static void studentPack(Path dir,Map<String,Object> cfg,String fingerprint)throws Exception{
+        certificatePack(dir,cfg);
         Path pack=dir.resolve("STUDENT_SETUP.zip");String url="https://"+str(cfg.get("server_ip"))+":"+num(cfg.get("port"))+"/";
         String ps="""
             $ErrorActionPreference = 'Stop'
@@ -443,6 +467,7 @@ public class ClassroomServer {
                 if(command.equals("backup")){System.out.println("백업 완료: "+store.backup(dir));return;}
                 if(command.equals("reset-password")){String id=prompt("비밀번호를 바꿀 아이디","");String pw=password("새 비밀번호 (8자 이상)");if(!pw.equals(password("새 비밀번호 확인")))throw new UserError("비밀번호가 다릅니다.");store.reset(id,pw);System.out.println("변경 완료. 다음 서버 실행 후 새 비밀번호로 로그인하세요.");return;}
                 Map<String,Object> cfg=config(dir);X509Certificate cert;char[] pw=Files.readString(dir.resolve("tls/store-password.txt"),StandardCharsets.UTF_8).strip().toCharArray();KeyStore ks=KeyStore.getInstance("PKCS12");try(InputStream in=Files.newInputStream(dir.resolve("tls/server.p12"))){ks.load(in,pw);}cert=(X509Certificate)ks.getCertificate("server");Arrays.fill(pw,'\0');if(cert.getNotAfter().getTime()<now()+30L*86400000){System.out.println("서버 인증서를 갱신합니다.");String fp=certificates(dir,str(cfg.get("server_ip")));studentPack(dir,cfg,fp);}
+                if(!Files.isRegularFile(dir.resolve("CERTIFICATE_SETUP.zip")))certificatePack(dir,cfg);
                 // Bound request time prevents idle clients occupying worker threads indefinitely.
                 System.setProperty("sun.net.httpserver.maxReqTime","15");System.setProperty("sun.net.httpserver.maxRspTime","30");System.setProperty("sun.net.httpserver.idleInterval","15");System.setProperty("sun.net.httpserver.maxConnections","96");
                 Service service=new Service(cfg,store,dir,(int)num(cfg.get("port")));Thread shutdown=new Thread(service::close);Runtime.getRuntime().addShutdownHook(shutdown);service.start();

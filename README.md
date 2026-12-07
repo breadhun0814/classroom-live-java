@@ -12,15 +12,27 @@
 
 **[포트폴리오 사이트 열기](https://breadhun0814.github.io/classroom-live-java/)** — 실제 앱 화면, 브라우저 예시 체험, 기술 설계와 검증 결과를 볼 수 있습니다.
 
-[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [서버·학생 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
+[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [참가자 PC용 ZIP · 인증서 도구](downloads/ClassroomLive-Participant.zip) · [참가자 인증서만 설치](certificate.html) · [서버 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
 
 </div>
+
+## 최신 변경: 내부망 인증서 전용 설치 · 12명 방 · 통화 화질
+
+- **서버 PC:** Java 포함 Windows ZIP을 전체 압축 해제하고 `ClassroomLive.exe`로 설정합니다. 현재 PC의 IP를 자동으로 채우며 바탕화면 앱으로 CMD 창 없이 서버를 켭니다.
+- **참가자 PC:** 서버 관리 앱의 **인증서만 배포**로 만든 `data/CERTIFICATE_SETUP.zip`을 받습니다. 압축 해제 → `Install-Certificate.vbs` → 지문 확인·직접 승인 → Chrome/Edge 완전 종료 후 서버 주소로 접속합니다. 서버 앱·Java·바탕화면 바로가기는 설치하지 않습니다.
+- **최초 1회 인증서:** 인터넷 없는 내부망, 도메인·공인 인증서가 없는 현재 구성에서는 각 Windows 사용자 계정에 서버 CA를 등록해야 합니다. 서버마다 CA가 다르므로 공통 인증서를 GitHub에서 배포하지 않습니다. 같은 사용자·같은 CA라면 이후에는 주소만 입력합니다.
+- **방 정원:** 공유자를 포함해 최대 **12명**입니다.
+- **통화 카메라:** 기본 목표 **720p·30fps**, 선택 **1080p·30fps / 360p·15fps**. 실제 캡처 크기와 송신 상한 합계를 표시하며, 통화 화질 변경 시 화면 공유 설정은 유지합니다. 해상도와 전송률은 목표·상한이며 실제 수신 화질을 보장하지 않습니다.
+
+[인증서 전용 설치 상세](docs/CERTIFICATE_SETUP_KO.md) · [사이트의 참가자 안내](certificate.html) · [이번 변경과 검증 범위](docs/LAN12_CERTIFICATE_2026-12-07.md)
+
+통화는 브라우저 간 mesh 방식입니다. 12명 방은 각 카메라가 최대 11개 연결로 전송되므로 PC와 네트워크 부하가 늘어납니다. 유선 연결을 권장하며, 실제 12대 PC 동시 고화질 성능은 아직 검증하지 않았습니다. 기본 720p 카메라 송신 상한 합계는 최대 16.5Mbps이며 화면 공유·오디오·통신 오버헤드는 별도입니다.
 
 ## 5분 발표자료
 
 [발표자료 PDF](docs/presentation/ClassroomLive-Presentation.pdf) · [발표 대본 PDF](docs/presentation/ClassroomLive-Script.pdf) · [편집용 PowerPoint](docs/presentation/ClassroomLive-Presentation.pptx) · [슬라이드별 설명과 대본](docs/PRESENTATION_5MIN_KO.md)
 
-총 8장, 5분 목표 분량입니다. Java 포함 앱, 실행한 PC의 IP 자동 입력, 최초 인증서 승인, 사용 프로그램의 역할과 검증 범위를 설명합니다.
+총 8장, 5분 목표 분량입니다. 발표자료와 대본은 2026-12-02 버전으로 유지합니다. 최신 참가자 전용 설치와 12명 정원은 이 README의 최신 변경 안내를 확인하세요. Java 포함 앱, 실행한 PC의 IP 자동 입력, 최초 인증서 승인, 사용 프로그램의 역할과 검증 범위를 설명합니다.
 
 ## 프로젝트 소개
 
@@ -33,11 +45,11 @@ Classroom Live는 같은 교실의 사용자가 비밀번호 방에 모여 화�
 | 사용 환경 | PC 간 직접 통신이 허용된 교실 내부망 |
 | 서버 | Windows x64 ZIP은 Temurin 21 실행 환경·keytool 포함, Java 별도 설치 불필요. 소스 빌드는 JDK 17+ |
 | 클라이언트 | PC Chrome / Edge, Java 설치 불필요 |
-| 방 구성 | 공유자 포함 최대 8개 동시 접속, 한 번에 한 명이 화면 공유 |
+| 방 구성 | 공유자 포함 최대 12개 동시 접속, 한 번에 한 명이 화면 공유 |
 | 저장 방식 | 로컬 JSON 파일 + 메모리의 접속·화면 공유 상태 |
 | 언어 | 한국어, 영어, 일본어, 중국어 간체, 베트남어 |
 
-> 8개 접속은 코드에서 제한하는 방 정원입니다. 실제 8대 PC의 화질이나 처리 성능을 측정한 결과는 아닙니다.
+> 12개 접속은 코드에서 제한하는 방 정원입니다. 실제 12대 PC의 화질이나 처리 성능을 측정한 결과는 아닙니다.
 
 ## 이번 업데이트에서 달라진 점
 
