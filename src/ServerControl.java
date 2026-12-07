@@ -34,26 +34,32 @@ public final class ServerControl {
         JLabel title=new JLabel("Classroom Live 서버");title.setFont(title.getFont().deriveFont(Font.BOLD,25f));top.add(title);top.add(Box.createVerticalStrut(12));status.setFont(status.getFont().deriveFont(Font.BOLD,17f));top.add(status);
         address.setText(url.toString());address.setFont(address.getFont().deriveFont(16f));top.add(Box.createVerticalStrut(8));top.add(address);top.add(Box.createVerticalStrut(8));top.add(new JLabel("참여자는 브라우저로 접속합니다. 사용하는 동안 이 앱과 서버 PC를 켜 두세요."));content.add(top,BorderLayout.NORTH);
         logs.setEditable(false);logs.setFont(new Font(Font.MONOSPACED,Font.PLAIN,13));logs.setLineWrap(true);logs.setWrapStyleWord(true);content.add(new JScrollPane(logs),BorderLayout.CENTER);
-        JPanel bottom=new JPanel(new BorderLayout(6,6)),buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
+        JPanel bottom=new JPanel(new BorderLayout(6,6)),buttons=new JPanel(new GridLayout(0,4,8,8));
         buttons.add(start);buttons.add(stop);stop.setEnabled(false);
-        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참가자 ZIP 저장");
-        for(JButton b:new JButton[]{open,copy,folder,pack})buttons.add(b);
+        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),connection=new JButton("접속정보 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참가자 ZIP 저장");
+        for(JButton b:new JButton[]{open,copy,connection,folder,pack})buttons.add(b);
         bottom.add(buttons,BorderLayout.CENTER);bottom.add(new JLabel("창의 X를 누르면 종료 여부를 확인합니다. 최소화하면 서버는 계속 실행됩니다."),BorderLayout.SOUTH);content.add(bottom,BorderLayout.SOUTH);
         start.addActionListener(e->start());stop.addActionListener(e->confirmStop(false));
         open.setToolTipText("이 PC의 로컬 주소로 접속합니다. 최초 접속에는 참여자 설치팩의 CA 등록이 필요합니다.");
         open.addActionListener(e->desktop(()->BrowserTrust.confirmAndOpen(frame,home,browserUri(port))));
         copy.addActionListener(e->{Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(url.toString()),null);append("접속 주소를 복사했습니다.");});
+        connection.setToolTipText("참가자 도구가 인증서를 직접 받도록 서버 주소와 CA 지문을 함께 복사합니다.");
+        connection.addActionListener(e->desktop(()->{Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(participantConnectionInfo(home)),null);append("주소와 CA 지문이 담긴 접속정보를 복사했습니다. 참가자에게 이 문자열만 전달하세요.");}));
         folder.addActionListener(e->desktop(()->Desktop.getDesktop().open(home.toFile())));
         pack.setToolTipText("이 서버의 공개 인증서와 등록 도구가 함께 든 참가자 ZIP을 원하는 곳에 저장합니다.");
         pack.addActionListener(e->desktop(this::saveParticipantPack));
         frame.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){if(server.isRunning())confirmStop(true);else dispose();}});
         append("계정과 대화, 서버 인증서는 프로그램 폴더의 data에 보관합니다.");
         append("서버 상태와 실행 기록을 이 창에서 확인할 수 있습니다.");
-        append("참가자 ZIP 저장으로 이 서버의 인증서가 포함된 설치팩을 저장하고 참가자에게 전달하세요.");
+        append("접속정보 복사 내용을 참가자에게 전달하면 참가자 도구가 인증서를 직접 받습니다. 파일 전달은 참가자 ZIP 저장을 사용하세요.");
         Runtime.getRuntime().addShutdownHook(new Thread(()->{try{server.closePipe();server.awaitStop(5,TimeUnit.SECONDS);}catch(Exception ignored){}},"control-cleanup"));
         worker.scheduleWithFixedDelay(this::probe,1,2,TimeUnit.SECONDS);
     }
     interface IOAction{void run()throws Exception;}
+    static String participantConnectionInfo(Path home)throws Exception{
+        Map<String,Object> cfg=ClassroomServer.config(home.resolve("data"));
+        return "https://"+cfg.get("server_ip")+":"+ClassroomServer.num(cfg.get("port"))+"/#ca-sha256="+BrowserTrust.fingerprint(ClassroomServer.readCert(home.resolve("data/tls/classroom-ca.crt")));
+    }
     static Path exportParticipantPack(Path home,Path destination)throws Exception{
         Path target=destination.toAbsolutePath().normalize();
         if(!target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip"))throw new IOException("참가자 설치팩은 ZIP 파일로 저장하세요.");

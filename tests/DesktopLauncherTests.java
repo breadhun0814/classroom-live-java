@@ -42,6 +42,7 @@ public class DesktopLauncherTests {
   DesktopLauncher.checkConfigured(home);
   var certificate=ClassroomServer.readCert(home.resolve("data/tls/classroom-ca.crt"));String fingerprint=BrowserTrust.fingerprint(certificate);
   check(fingerprint.matches("[A-F0-9]{64}"),"browser certificate fingerprint");
+  check(ServerControl.participantConnectionInfo(home).equals("https://192.168.22.50:"+port+"/#ca-sha256="+fingerprint),"participant connection info binds server address and CA pin");
   Path exported=home.getParent().resolve("참가자 인증서 포함.zip");ServerControl.exportParticipantPack(home,exported);
   try(var zip=new java.util.zip.ZipFile(exported.toFile())){
    check(zip.size()==6&&zip.getEntry("classroom-ca.crt")!=null&&zip.getEntry("Install-Certificate.vbs")!=null,"export contains public CA and installer only");

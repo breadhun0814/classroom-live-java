@@ -2,9 +2,13 @@
 
 인터넷 없는 내부망에서 도메인·공인 인증서 없이 화면 공유·화상통화를 쓰는 현재 구성에서는 각 참가자 PC에 서버 CA를 처음 한 번 등록합니다. 이후에는 Chrome/Edge에서 서버 주소를 입력해 접속합니다. 참가자에게 Java나 서버 앱은 필요 없습니다.
 
+## 파일 전달 없이 직접 받는 방법
+
+최신 [참가자 접속 도구](../downloads/ClassroomLive-Participant.zip)의 `Connect-To-Server.vbs`를 실행하고 서버 앱의 **접속정보 복사**로 받은 주소와 지문을 붙여넣습니다. 인증서를 직접 가져와 검증한 뒤 사용자 승인을 받아 등록하고 사이트를 엽니다. 이미 같은 CA를 신뢰하면 다시 등록하지 않습니다. [직접 다운로드 안내](DIRECT_CONNECT_2026-12-07.md)를 참고하세요.
+
 ## 사이트에서 등록 도구만 받는 경우
 
-[등록 도구 ZIP — 인증서 별도](../downloads/ClassroomLive-Participant.zip)은 등록·제거 도구만 담습니다. **인증서는 들어 있지 않습니다.** 전체 압축 해제 후 `Install-Certificate.vbs`를 실행하고 운영자에게 별도로 받은 `classroom-ca.crt`를 선택해 지문을 확인합니다. 운영자가 `CERTIFICATE_SETUP.zip`을 전달했다면 도구와 해당 CA가 함께 있으므로 이 공개 도구를 추가로 받을 필요가 없습니다.
+[등록 도구 ZIP — 인증서 별도](../downloads/ClassroomLive-Participant.zip)에는 직접 다운로드용 Connect-To-Server.vbs와 파일 등록·제거용 도구가 들어 있습니다. **인증서는 들어 있지 않습니다.** 전체 압축 해제 후 `Install-Certificate.vbs`를 실행하고 운영자에게 별도로 받은 `classroom-ca.crt`를 선택해 지문을 확인합니다. 운영자가 `CERTIFICATE_SETUP.zip`을 전달했다면 도구와 해당 CA가 함께 있으므로 이 공개 도구를 추가로 받을 필요가 없습니다.
 
 ## 인증서 등록이 필요한 정확한 이유
 

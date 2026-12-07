@@ -12,17 +12,25 @@
 
 **[포트폴리오 사이트 열기](https://breadhun0814.github.io/classroom-live-java/)** — 실제 앱 화면, 브라우저 예시 체험, 기술 설계와 검증 결과를 볼 수 있습니다.
 
-[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [인증서 포함 참가자 ZIP 받는 방법](certificate.html#receive-title) · [참가자 인증서만 설치](certificate.html) · [서버 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
+[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [참가자 접속 도구 ZIP](downloads/ClassroomLive-Participant.zip) · [참가자 인증서만 설치](certificate.html) · [서버 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
 
 </div>
 
-## 참가자 ZIP에는 접속할 서버의 인증서가 필요합니다
+## 최신 기능: 참가자가 서버 인증서를 직접 받아 접속
+
+[참가자 접속 도구 ZIP](downloads/ClassroomLive-Participant.zip) · [직접 다운로드 안내](docs/DIRECT_CONNECT_2026-12-07.md)
+
+운영자는 최신 서버 관리 앱의 **접속정보 복사** 내용(주소 + CA SHA-256 지문)만 알려 줍니다. 참가자는 `Connect-To-Server.vbs`를 실행해 붙여넣으면 됩니다. 도구가 공개 인증서를 직접 가져와 지문과 HTTPS 서버 인증서의 체인을 검증합니다. 최초 등록 승인을 받은 뒤 사이트를 열고, 이미 같은 CA를 신뢰하면 재등록 없이 엽니다. 인증서 파일을 서버 PC에서 받아 옮길 필요가 없습니다.
+
+주소만으로 처음 접속할 서버의 신원을 검증할 수 없어 지문도 필요합니다. 같은 내부망에서 서버가 켜져 있어야 하며 Java나 외부 런타임 다운로드는 필요 없습니다. 기존 인증서 포함 ZIP 전달 방식도 유지합니다.
+
+## 파일로 전달할 때: 서버별 인증서 포함 참가자 ZIP
 
 공개 사이트의 공통 등록 도구에는 서버 인증서를 미리 넣을 수 없습니다. 새 서버를 처음 설정할 때 CA가 새로 생기기 때문입니다. 운영자는 서버 관리 앱의 **참가자 ZIP 저장**으로 인증서와 도구가 함께 든 ZIP 하나를 저장해 전달합니다. 참가자는 추가 파일 선택 없이 `Install-Certificate.vbs`를 실행하면 됩니다.
 
 같은 CA를 이미 등록했으면 다시 설치하지 않습니다. 이전에 받은 인증서 포함 참가자 ZIP도 같은 CA에 대해서는 그대로 사용할 수 있습니다. 기존 `data`를 보존한 업데이트·이전은 CA를 유지하고, 새 서버 설정은 새로운 CA를 만듭니다. 특정 서버의 CA를 공통 배포 ZIP에 고정하지 않습니다.
 
-[서버별 참가자 ZIP 안내](docs/PER_SERVER_PARTICIPANT_2026-12-07.md) · [등록 도구만 받기 — 인증서 별도](downloads/ClassroomLive-Participant.zip)
+[서버별 참가자 ZIP 안내](docs/PER_SERVER_PARTICIPANT_2026-12-07.md) · [참가자 접속 도구](downloads/ClassroomLive-Participant.zip)
 
 ## 최신 변경: 내부망 인증서 전용 설치 · 12명 방 · 통화 화질
 

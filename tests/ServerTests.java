@@ -21,9 +21,15 @@ public class ServerTests {
  static void cleanup(Path root)throws Exception{try(var stream=Files.walk(root)){for(Path p:stream.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
  public static void main(String[] args)throws Exception{
   Path dir=Files.createTempDirectory("classroom-java-test-");
-  if(args.length>0&&args[0].equals("fixture")){
+  if(args.length>0&&Set.of("fixture","fixture-enrollment").contains(args[0])){
    ClassroomServer.certificates(dir,"192.168.22.156");ClassroomServer.Store db=new ClassroomServer.Store(dir);db.admin("teacher","TeacherPassword-123");
    ClassroomServer.Service service=new ClassroomServer.Service(m("server_ip","192.168.22.156","port",8443,"allowed_cidrs",List.of("192.168.22.0/24"),"signup_enabled",true),db,dir,0);
+   if(args[0].equals("fixture-enrollment"))service.server.createContext("/classroom-ca.crt",e->{try{
+    String mode=Files.exists(dir.resolve("enrollment-mode.txt"))?Files.readString(dir.resolve("enrollment-mode.txt")):"normal";
+    if(mode.equals("redirect")){e.getResponseHeaders().set("Location","https://example.com/blocked-certificate");e.sendResponseHeaders(302,-1);return;}
+    byte[] bytes=mode.equals("oversized")?new byte[40000]:Files.readAllBytes(dir.resolve("tls/classroom-ca.crt"));
+    e.sendResponseHeaders(200,bytes.length);try(var output=e.getResponseBody()){output.write(bytes);}
+   }finally{e.close();}});
    service.start();System.out.println(ClassroomServer.Json.encode(m("port",service.port,"ca",dir.resolve("tls/classroom-ca.crt").toString())));System.out.flush();Runtime.getRuntime().addShutdownHook(new Thread(()->{service.close();try{cleanup(dir);}catch(Exception ignored){}}));new CountDownLatch(1).await();return;
   }
   try{
