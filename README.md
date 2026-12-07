@@ -28,6 +28,14 @@
 
 통화는 브라우저 간 mesh 방식입니다. 12명 방은 각 카메라가 최대 11개 연결로 전송되므로 PC와 네트워크 부하가 늘어납니다. 유선 연결을 권장하며, 실제 12대 PC 동시 고화질 성능은 아직 검증하지 않았습니다. 기본 720p 카메라 송신 상한 합계는 최대 16.5Mbps이며 화면 공유·오디오·통신 오버헤드는 별도입니다.
 
+## 이번 개발의 추가 발표자료와 다른 PC 확인
+
+[개발 추가 발표자료 PDF](docs/presentation/ClassroomLive-Development-Update-20261207.pdf) · [편집용 PowerPoint와 발표 노트](docs/presentation/ClassroomLive-Development-Update-20261207.pptx) · [다른 PC 확인 순서](docs/OTHER_PC_CHECK_2026-12-07.md)
+
+2026-12-07 수정 기능, 통과한 검사와 남은 실제 환경 검증 과제를 8장, 약 5분 분량으로 설명합니다. 기존 소개 발표자료·대본은 별도로 유지합니다. 프로그램 소스와 서버·참가자 ZIP에는 이미 같은 날짜의 인증서 전용 배포, 12명 정원, 통화 화질 선택이 반영되어 있습니다.
+
+소개 사이트와 자료 다운로드는 다른 컴퓨터에서 인터넷으로 열 수 있습니다. 실제 공유·통화는 서버 PC가 켜진 **같은 내부망**에서 사용하며, 참가자는 운영자가 제공한 공개 CA를 최초 1회 등록한 뒤 서버 관리 앱의 **주소 복사**로 얻은 주소로 접속합니다.
+
 ## 5분 발표자료
 
 [발표자료 PDF](docs/presentation/ClassroomLive-Presentation.pdf) · [발표 대본 PDF](docs/presentation/ClassroomLive-Script.pdf) · [편집용 PowerPoint](docs/presentation/ClassroomLive-Presentation.pptx) · [슬라이드별 설명과 대본](docs/PRESENTATION_5MIN_KO.md)
