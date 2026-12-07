@@ -104,7 +104,7 @@
 
 /* Collaboration workspace: cameras left, shared surface center, chat right, files below. */
 body.in-room main{max-width:1800px;padding:24px clamp(12px,2vw,32px) 48px}
-.collaboration-workspace{grid-template-columns:184px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.collaboration-workspace{grid-template-columns:280px minmax(0,1fr) 300px;gap:16px;align-items:start}
 .share-column,.call-rail,.room-chat{min-width:0}
 .call-rail{position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow:auto;scrollbar-width:thin}
 .call-rail .call-panel{margin:0;padding:12px;border-radius:14px}
@@ -116,10 +116,10 @@ body.in-room main{max-width:1800px;padding:24px clamp(12px,2vw,32px) 48px}
 .call-rail .call-videos figure.is-focused{border-color:var(--accent)}
 .call-rail .call-videos video{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:7px}
 .call-rail figcaption{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
-.call-rail .footnote,.call-select-hint{font-size:11px;line-height:1.5;margin:8px 0}
+.call-rail .footnote{font-size:11px;line-height:1.5;margin:8px 0}
 .call-rail .call-videos figure button{margin:5px 4px 0 0;padding:5px 7px;font-size:10px}
 .media-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch;min-width:0}
-.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(180px,.62fr);min-height:clamp(240px,29vw,490px)}
+.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(280px,.75fr);min-height:clamp(240px,29vw,490px)}
 .media-stage.focus-priority{grid-template-columns:minmax(0,.65fr) minmax(0,1fr)}
 .media-stage.has-focus .video-card{aspect-ratio:auto;height:100%;min-height:240px}
 .media-stage.has-focus #screen{position:absolute;inset:0;width:100%;height:100%}
@@ -140,9 +140,9 @@ body.in-room main{max-width:1800px;padding:24px clamp(12px,2vw,32px) 48px}
 .file-form .actions{padding-bottom:2px}.file-list{max-height:350px;overflow:auto;overscroll-behavior:contain}.file-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-top:1px solid var(--line)}
 .file-info{min-width:0}.file-info strong{display:block;font-size:13px;overflow-wrap:anywhere}.file-info p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.5}
 .file-actions{display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0}.file-download{display:inline-flex;align-items:center;padding:8px 10px;border:1px solid #3e4b65;border-radius:8px;text-decoration:none;font-size:12px;background:#252f43}.file-actions button{padding:8px 10px;font-size:12px}
-@media(max-width:1150px){.collaboration-workspace{grid-template-columns:160px minmax(0,1fr) 270px;gap:12px}.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(140px,.65fr)}.media-stage.focus-priority{grid-template-columns:minmax(0,.55fr) minmax(0,1fr)}}
-@media(max-width:1000px){.collaboration-workspace{grid-template-columns:148px minmax(0,1fr)}.room-chat{position:static;grid-column:1/-1;max-height:470px;min-height:400px}.call-rail{top:58px;max-height:calc(100dvh - 72px)}.room-jumps{gap:6px}.room-jumps button{padding:8px 10px}}
-@media(max-width:650px){body.in-room main{padding-top:18px}.collaboration-workspace{display:flex;flex-direction:column;gap:14px}.call-rail,.share-column,.room-chat{width:100%}.call-rail{position:static;max-height:none;overflow:visible}.call-rail .call-panel{padding:12px}.call-rail .actions{display:flex;flex-wrap:wrap}.call-rail .actions button{padding:7px 10px}.call-rail .call-videos{flex-direction:row;overflow-x:auto;max-height:none}.call-rail .call-videos figure{width:128px;flex:0 0 128px}.call-more{margin:6px 0}.call-select-hint{margin:5px 0}.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);min-height:210px}.media-stage.focus-priority{grid-template-columns:minmax(0,.45fr) minmax(0,1fr)}.media-stage.has-focus .video-card{min-height:210px}.call-focus{padding:7px;gap:7px}.focus-heading h3{font-size:12px}.focus-picture{min-height:110px}#empty-screen h2{font-size:14px}#empty-screen p{font-size:11px}.screen-icon{font-size:30px;margin-bottom:8px}.share-bar{gap:6px}.share-bar button{font-size:11px;padding:9px}.room-files{padding:16px;margin-top:18px}.file-form{grid-template-columns:1fr;gap:10px}.file-row{align-items:start;flex-direction:column;gap:10px}.file-actions{width:100%}.room-chat{padding:16px}.share-settings{padding:20px}.settings-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:1150px){.collaboration-workspace{grid-template-columns:240px minmax(0,1fr) 270px;gap:12px}.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(220px,.8fr)}.media-stage.focus-priority{grid-template-columns:minmax(0,.55fr) minmax(0,1fr)}}
+@media(max-width:1000px){.collaboration-workspace{grid-template-columns:220px minmax(0,1fr)}.room-chat{position:static;grid-column:1/-1;max-height:470px;min-height:400px}.call-rail{top:58px;max-height:calc(100dvh - 72px)}.room-jumps{gap:6px}.room-jumps button{padding:8px 10px}}
+@media(max-width:650px){body.in-room main{padding-top:18px}.collaboration-workspace{display:flex;flex-direction:column;gap:14px}.call-rail,.share-column,.room-chat{width:100%}.call-rail{position:static;max-height:none;overflow:visible}.call-rail .call-panel{padding:12px}.call-rail .actions{display:flex;flex-wrap:wrap}.call-rail .actions button{padding:7px 10px}.call-rail .call-videos{flex-direction:row;overflow-x:auto;max-height:none}.call-rail .call-videos figure{width:172px;flex:0 0 172px}.call-more{margin:6px 0}.media-stage.has-focus{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);min-height:210px}.media-stage.focus-priority{grid-template-columns:minmax(0,.45fr) minmax(0,1fr)}.media-stage.has-focus .video-card{min-height:210px}.call-focus{padding:7px;gap:7px}.focus-heading h3{font-size:12px}.focus-picture{min-height:110px}#empty-screen h2{font-size:14px}#empty-screen p{font-size:11px}.screen-icon{font-size:30px;margin-bottom:8px}.share-bar{gap:6px}.share-bar button{font-size:11px;padding:9px}.room-files{padding:16px;margin-top:18px}.file-form{grid-template-columns:1fr;gap:10px}.file-row{align-items:start;flex-direction:column;gap:10px}.file-actions{width:100%}.room-chat{padding:16px}.share-settings{padding:20px}.settings-fields{grid-template-columns:1fr 1fr}}
 
 .room-chat #messages{min-height:100px}.room-chat #chat-form{flex-shrink:0}
 @media(max-width:650px){.room-chat{height:560px;min-height:500px;max-height:680px}.room-chat #messages{min-height:100px}.room-chat #chat-form textarea{max-height:160px}}

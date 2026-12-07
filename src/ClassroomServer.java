@@ -365,7 +365,7 @@ public class ClassroomServer {
                 if(path.equals("/api/files/download")){store.files.download(e,token(e),RoomFiles.query(e));return;}
                 if(path.equals("/api/session")){Store.Auth result=store.auth("session",obj(),token(e),e.getRemoteAddress().getAddress().getHostAddress(),yes(cfg.get("signup_enabled")));json(e,200,result.data(),result.cookie());return;}
                 if(path.equals("/web/startup.js")){output(e,200,startupScript,"text/javascript; charset=utf-8",null);return;}
-                if(path.equals("/api/health")){json(e,200,obj("ok",true,"version","java-lan3","build","2026-12-07-workspace","cloud",false),null);return;}
+                if(path.equals("/api/health")){json(e,200,obj("ok",true,"version","java-lan3","build","2026-12-07-rail2","cloud",false),null);return;}
                 String file=null,type="text/html; charset=utf-8";switch(path){case "/":case "/index.html":file="index.html";break;case "/help":file="help.html";break;case "/classroom-ca.crt":output(e,200,Files.readAllBytes(dir.resolve("tls/classroom-ca.crt")),"application/x-x509-ca-cert",null);return;default:if(Set.of("/web/app.js","/web/i18n.js","/web/config.js","/web/local-api.js","/web/style.css","/web/languages.js","/guide.js","/guide.css").contains(path)){file=path.substring(1);type=path.endsWith(".css")?"text/css; charset=utf-8":"text/javascript; charset=utf-8";}}
                 byte[] bytes=file==null?null:asset(file);if(bytes==null)json(e,404,obj("error","파일을 찾을 수 없습니다."),null);else output(e,200,bytes,type,null);return;
             }
