@@ -12,14 +12,22 @@
 
 **[포트폴리오 사이트 열기](https://breadhun0814.github.io/classroom-live-java/)** — 실제 앱 화면, 브라우저 예시 체험, 기술 설계와 검증 결과를 볼 수 있습니다.
 
-[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [참가자 PC용 ZIP · 인증서 도구](downloads/ClassroomLive-Participant.zip) · [참가자 인증서만 설치](certificate.html) · [서버 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
+[Windows 실행용 ZIP](downloads/ClassroomLive-Windows.zip) · [인증서 포함 참가자 ZIP 받는 방법](certificate.html#receive-title) · [참가자 인증서만 설치](certificate.html) · [서버 빠른 설치 안내](install.html) · [사이트 점검·설치 개선 기록](docs/AUDIT_INSTALL_2026-11-27.md)
 
 </div>
+
+## 참가자 ZIP에는 접속할 서버의 인증서가 필요합니다
+
+공개 사이트의 공통 등록 도구에는 서버 인증서를 미리 넣을 수 없습니다. 새 서버를 처음 설정할 때 CA가 새로 생기기 때문입니다. 운영자는 서버 관리 앱의 **참가자 ZIP 저장**으로 인증서와 도구가 함께 든 ZIP 하나를 저장해 전달합니다. 참가자는 추가 파일 선택 없이 `Install-Certificate.vbs`를 실행하면 됩니다.
+
+같은 CA를 이미 등록했으면 다시 설치하지 않습니다. 이전에 받은 인증서 포함 참가자 ZIP도 같은 CA에 대해서는 그대로 사용할 수 있습니다. 기존 `data`를 보존한 업데이트·이전은 CA를 유지하고, 새 서버 설정은 새로운 CA를 만듭니다. 특정 서버의 CA를 공통 배포 ZIP에 고정하지 않습니다.
+
+[서버별 참가자 ZIP 안내](docs/PER_SERVER_PARTICIPANT_2026-12-07.md) · [등록 도구만 받기 — 인증서 별도](downloads/ClassroomLive-Participant.zip)
 
 ## 최신 변경: 내부망 인증서 전용 설치 · 12명 방 · 통화 화질
 
 - **서버 PC:** Java 포함 Windows ZIP을 전체 압축 해제하고 `ClassroomLive.exe`로 설정합니다. 현재 PC의 IP를 자동으로 채우며 바탕화면 앱으로 CMD 창 없이 서버를 켭니다.
-- **참가자 PC:** 서버 관리 앱의 **인증서만 배포**로 만든 `data/CERTIFICATE_SETUP.zip`을 받습니다. 압축 해제 → `Install-Certificate.vbs` → 지문 확인·직접 승인 → Chrome/Edge 완전 종료 후 서버 주소로 접속합니다. 서버 앱·Java·바탕화면 바로가기는 설치하지 않습니다.
+- **참가자 PC:** 서버 관리 앱의 **참가자 ZIP 저장**으로 저장한 `ClassroomLive-Participant-Setup.zip`을 받습니다. 해당 서버의 공개 인증서와 등록 도구가 함께 들어 있습니다. 이전 앱의 `data/CERTIFICATE_SETUP.zip`도 사용할 수 있습니다. 압축 해제 → `Install-Certificate.vbs` → 지문 확인·직접 승인 → Chrome/Edge 완전 종료 후 서버 주소로 접속합니다. 서버 앱·Java·바탕화면 바로가기는 설치하지 않습니다.
 - **최초 1회 인증서:** 인터넷 없는 내부망, 도메인·공인 인증서가 없는 현재 구성에서는 각 Windows 사용자 계정에 서버 CA를 등록해야 합니다. 서버마다 CA가 다르므로 공통 인증서를 GitHub에서 배포하지 않습니다. 같은 사용자·같은 CA라면 이후에는 주소만 입력합니다.
 - **방 정원:** 공유자를 포함해 최대 **12명**입니다.
 - **통화 카메라:** 기본 목표 **720p·30fps**, 선택 **1080p·30fps / 360p·15fps**. 실제 캡처 크기와 송신 상한 합계를 표시하며, 통화 화질 변경 시 화면 공유 설정은 유지합니다. 해상도와 전송률은 목표·상한이며 실제 수신 화질을 보장하지 않습니다.

@@ -2,9 +2,9 @@
 
 인터넷 없는 내부망에서 도메인·공인 인증서 없이 화면 공유·화상통화를 쓰는 현재 구성에서는 각 참가자 PC에 서버 CA를 처음 한 번 등록합니다. 이후에는 Chrome/Edge에서 서버 주소를 입력해 접속합니다. 참가자에게 Java나 서버 앱은 필요 없습니다.
 
-## 사이트에서 참가자용 파일만 받는 경우
+## 사이트에서 등록 도구만 받는 경우
 
-[참가자 PC용 ZIP](../downloads/ClassroomLive-Participant.zip)은 등록·제거 도구만 담습니다. **인증서는 들어 있지 않습니다.** 전체 압축 해제 후 `Install-Certificate.vbs`를 실행하고 운영자에게 별도로 받은 `classroom-ca.crt`를 선택해 지문을 확인합니다. 운영자가 `CERTIFICATE_SETUP.zip`을 전달했다면 도구와 해당 CA가 함께 있으므로 이 공개 도구를 추가로 받을 필요가 없습니다.
+[등록 도구 ZIP — 인증서 별도](../downloads/ClassroomLive-Participant.zip)은 등록·제거 도구만 담습니다. **인증서는 들어 있지 않습니다.** 전체 압축 해제 후 `Install-Certificate.vbs`를 실행하고 운영자에게 별도로 받은 `classroom-ca.crt`를 선택해 지문을 확인합니다. 운영자가 `CERTIFICATE_SETUP.zip`을 전달했다면 도구와 해당 CA가 함께 있으므로 이 공개 도구를 추가로 받을 필요가 없습니다.
 
 ## 인증서 등록이 필요한 정확한 이유
 
@@ -15,14 +15,14 @@
 ## 운영자가 준비할 것
 
 1. 최신 Windows ZIP을 전체 압축 해제해 서버를 설정합니다. 기존 서버는 `data`를 유지한 채 앱 전체를 업데이트합니다.
-2. 서버 관리 앱의 **인증서만 배포**를 누릅니다. 기존 서버에서도 현재 공개 CA로 `data/CERTIFICATE_SETUP.zip`을 다시 만듭니다.
+2. 서버 관리 앱의 **참가자 ZIP 저장**을 눌러 `ClassroomLive-Participant-Setup.zip`을 저장합니다. 해당 서버의 공개 CA와 등록 도구가 함께 들어 있습니다. 이전 앱에서는 **인증서만 배포**로 만든 `data/CERTIFICATE_SETUP.zip`을 사용합니다.
 3. **이 ZIP만** USB나 내부 파일 공유 등으로 전달합니다. `주소 복사`로 복사한 접속 주소와 CA SHA-256 지문도 별도로 확인해 주세요. 지문은 ZIP의 `READ_ME.txt`와 서버의 공개 CA에서 확인할 수 있습니다.
 
 서버마다 인증서가 다르므로 GitHub의 공통 인증서로 대체하지 않습니다. `data/tls` 전체, `.p12`, 암호 파일, 회원 데이터는 전달하지 않습니다.
 
 ## 참가자 설치 순서
 
-1. 운영자가 준 `CERTIFICATE_SETUP.zip`을 전체 압축 해제합니다.
+1. 운영자가 준 `ClassroomLive-Participant-Setup.zip` 또는 `CERTIFICATE_SETUP.zip`을 전체 압축 해제합니다.
 2. `Install-Certificate.vbs`를 더블 클릭합니다. CMD 창 없이 확인 창이 열립니다.
 3. 운영자에게 별도로 확인한 SHA-256과 비교하고 등록을 직접 승인합니다. Windows 확인 창이 뜨면 직접 승인합니다.
 4. Chrome/Edge의 모든 창을 닫고 다시 열어 운영자가 알려 준 `https://서버IP:포트/`에 접속합니다.

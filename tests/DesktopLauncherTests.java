@@ -42,6 +42,17 @@ public class DesktopLauncherTests {
   DesktopLauncher.checkConfigured(home);
   var certificate=ClassroomServer.readCert(home.resolve("data/tls/classroom-ca.crt"));String fingerprint=BrowserTrust.fingerprint(certificate);
   check(fingerprint.matches("[A-F0-9]{64}"),"browser certificate fingerprint");
+  Path exported=home.getParent().resolve("참가자 인증서 포함.zip");ServerControl.exportParticipantPack(home,exported);
+  try(var zip=new java.util.zip.ZipFile(exported.toFile())){
+   check(zip.size()==6&&zip.getEntry("classroom-ca.crt")!=null&&zip.getEntry("Install-Certificate.vbs")!=null,"export contains public CA and installer only");
+   check(Arrays.equals(zip.getInputStream(zip.getEntry("classroom-ca.crt")).readAllBytes(),Files.readAllBytes(home.resolve("data/tls/classroom-ca.crt"))),"export uses this server CA");
+   check(new String(zip.getInputStream(zip.getEntry("certificate.json")).readAllBytes(),StandardCharsets.UTF_8).contains(fingerprint),"export fingerprint matches this server");
+  }
+  Path otherHome=home.getParent().resolve("다른 서버"),otherData=otherHome.resolve("data");Files.createDirectories(otherData);String otherFingerprint=ClassroomServer.certificates(otherData,"192.168.22.51");
+  ClassroomServer.writeJson(otherData.resolve("server.json"),ClassroomServer.obj("server_ip","192.168.22.51","port",8443,"allowed_cidrs",List.of("192.168.22.0/24"),"signup_enabled",true));
+  check(!otherFingerprint.equals(fingerprint),"fresh server has an independent CA");Path otherExport=home.getParent().resolve("다른 서버 참가자.zip");ServerControl.exportParticipantPack(otherHome,otherExport);
+  try(var zip=new java.util.zip.ZipFile(otherExport.toFile())){check(Arrays.equals(zip.getInputStream(zip.getEntry("classroom-ca.crt")).readAllBytes(),Files.readAllBytes(otherData.resolve("tls/classroom-ca.crt"))),"second export contains second server CA");}
+  System.out.println("PASS per-server participant ZIP export: public certificate included, first and fresh second servers keep independent CAs");
   BrowserTrust.isTrusted(certificate); // Read-only Windows trust lookup; never import during tests.
   Process trustCheck=new ProcessBuilder("powershell.exe","-NoProfile","-WindowStyle","Hidden","-ExecutionPolicy","Bypass","-File",home.resolve("scripts/register-browser.ps1").toString(),"-ExpectedSha256",fingerprint,"-CheckOnly").redirectErrorStream(true).start();
   String trustOutput=new String(trustCheck.getInputStream().readAllBytes(),StandardCharsets.UTF_8);

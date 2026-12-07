@@ -36,7 +36,7 @@ public final class ServerControl {
         logs.setEditable(false);logs.setFont(new Font(Font.MONOSPACED,Font.PLAIN,13));logs.setLineWrap(true);logs.setWrapStyleWord(true);content.add(new JScrollPane(logs),BorderLayout.CENTER);
         JPanel bottom=new JPanel(new BorderLayout(6,6)),buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
         buttons.add(start);buttons.add(stop);stop.setEnabled(false);
-        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),folder=new JButton("서버 폴더"),pack=new JButton("인증서만 배포");
+        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참가자 ZIP 저장");
         for(JButton b:new JButton[]{open,copy,folder,pack})buttons.add(b);
         bottom.add(buttons,BorderLayout.CENTER);bottom.add(new JLabel("창의 X를 누르면 종료 여부를 확인합니다. 최소화하면 서버는 계속 실행됩니다."),BorderLayout.SOUTH);content.add(bottom,BorderLayout.SOUTH);
         start.addActionListener(e->start());stop.addActionListener(e->confirmStop(false));
@@ -44,17 +44,41 @@ public final class ServerControl {
         open.addActionListener(e->desktop(()->BrowserTrust.confirmAndOpen(frame,home,browserUri(port))));
         copy.addActionListener(e->{Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(url.toString()),null);append("접속 주소를 복사했습니다.");});
         folder.addActionListener(e->desktop(()->Desktop.getDesktop().open(home.toFile())));
-        pack.setToolTipText("이 서버의 공개 CA와 등록 도구만 담은 CERTIFICATE_SETUP.zip을 생성합니다. 이 파일만 참가자에게 전달하세요.");
-        pack.addActionListener(e->desktop(()->{Path file=ClassroomServer.certificatePack(home.resolve("data"),ClassroomServer.config(home.resolve("data")));Desktop.getDesktop().open(file.getParent().toFile());JOptionPane.showMessageDialog(frame,"CERTIFICATE_SETUP.zip 파일만 참가자에게 전달하세요.\n참가자는 압축을 풀고 Install-Certificate.vbs를 실행해 등록을 승인합니다.\nJava나 서버 앱은 필요 없습니다. data 폴더 전체는 전달하지 마세요.\n\n접속 주소: "+url,"인증서 전용 설치팩",JOptionPane.INFORMATION_MESSAGE);}));
+        pack.setToolTipText("이 서버의 공개 인증서와 등록 도구가 함께 든 참가자 ZIP을 원하는 곳에 저장합니다.");
+        pack.addActionListener(e->desktop(this::saveParticipantPack));
         frame.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){if(server.isRunning())confirmStop(true);else dispose();}});
         append("계정과 대화, 서버 인증서는 프로그램 폴더의 data에 보관합니다.");
         append("서버 상태와 실행 기록을 이 창에서 확인할 수 있습니다.");
+        append("참가자 ZIP 저장으로 이 서버의 인증서가 포함된 설치팩을 저장하고 참가자에게 전달하세요.");
         Runtime.getRuntime().addShutdownHook(new Thread(()->{try{server.closePipe();server.awaitStop(5,TimeUnit.SECONDS);}catch(Exception ignored){}},"control-cleanup"));
         worker.scheduleWithFixedDelay(this::probe,1,2,TimeUnit.SECONDS);
     }
     interface IOAction{void run()throws Exception;}
+    static Path exportParticipantPack(Path home,Path destination)throws Exception{
+        Path target=destination.toAbsolutePath().normalize();
+        if(!target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip"))throw new IOException("참가자 설치팩은 ZIP 파일로 저장하세요.");
+        Path source=ClassroomServer.certificatePack(home.resolve("data"),ClassroomServer.config(home.resolve("data"))).toAbsolutePath().normalize();
+        if(source.equals(target))return target;
+        Path temp=Files.createTempFile(target.getParent(),"classroom-participant-",".tmp");
+        try{Files.copy(source,temp,StandardCopyOption.REPLACE_EXISTING);try{Files.move(temp,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING);}}
+        finally{Files.deleteIfExists(temp);}
+        return target;
+    }
+    void saveParticipantPack()throws Exception{
+        JFileChooser chooser=new JFileChooser();chooser.setDialogTitle("이 서버의 인증서가 포함된 참가자 ZIP 저장");
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("참가자 ZIP 파일","zip"));chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setSelectedFile(home.resolve("ClassroomLive-Participant-Setup.zip").toFile());
+        if(chooser.showSaveDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
+        Path selected=chooser.getSelectedFile().toPath();if(!selected.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip"))selected=selected.resolveSibling(selected.getFileName()+".zip");
+        if(Files.exists(selected)&&JOptionPane.showConfirmDialog(frame,"같은 이름의 ZIP이 있습니다. 바꿔 저장할까요?","참가자 ZIP 저장",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
+        Path saved=exportParticipantPack(home,selected);String fp=BrowserTrust.fingerprint(ClassroomServer.readCert(home.resolve("data/tls/classroom-ca.crt")));
+        JTextArea message=new JTextArea("저장 완료: "+saved+"\n\n이 ZIP 하나만 참가자에게 전달하세요.\n이 서버의 공개 인증서와 등록 도구가 함께 들어 있습니다.\n압축 해제 후 Install-Certificate.vbs에서 지문을 확인하고 직접 승인합니다.\n같은 CA를 이미 등록했다면 다시 설치할 필요가 없습니다.\n\n접속 주소: "+url+"\nCA SHA-256:\n"+fp.substring(0,32)+"\n"+fp.substring(32)+"\n\n새 서버를 만들거나 CA를 바꿨다면 그 서버에서 ZIP을 다시 저장하세요.",14,58);
+        message.setEditable(false);message.setLineWrap(true);message.setWrapStyleWord(true);message.setBackground(UIManager.getColor("Panel.background"));message.setFont(UIManager.getFont("Label.font"));
+        JScrollPane details=new JScrollPane(message);details.setPreferredSize(new Dimension(640,330));
+        JOptionPane.showMessageDialog(frame,details,"인증서 포함 참가자 ZIP",JOptionPane.INFORMATION_MESSAGE);append("인증서가 포함된 참가자 ZIP을 저장했습니다: "+saved);
+    }
     static URI browserUri(int port){return URI.create("https://127.0.0.1:"+port+"/");}
-    void desktop(IOAction action){try{action.run();}catch(Exception e){JOptionPane.showMessageDialog(frame,e.getMessage(),"열기 실패",JOptionPane.ERROR_MESSAGE);}}
+    void desktop(IOAction action){try{action.run();}catch(Exception e){JOptionPane.showMessageDialog(frame,e.getMessage(),"작업 실패",JOptionPane.ERROR_MESSAGE);}}
     void append(String line){SwingUtilities.invokeLater(()->{logs.append(line+"\n");if(logs.getDocument().getLength()>100000)logs.replaceRange("",0,20000);logs.setCaretPosition(logs.getDocument().getLength());});}
     void start(){
         if(server.isRunning())return;stopping=false;closing=false;generation++;long run=generation;

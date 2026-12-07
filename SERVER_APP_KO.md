@@ -31,3 +31,7 @@ ZIP 전체를 압축 해제한 뒤 EXE를 실행합니다. 설정 창에서 실�
 ## 인증서만 배포
 
 서버 관리 앱의 **인증서만 배포**를 누르면 현재 서버의 공개 CA와 등록 도구만 담은 `data/CERTIFICATE_SETUP.zip`을 생성합니다. 이 ZIP만 참가자에게 전달하세요. 참가자는 `Install-Certificate.vbs`에서 지문을 확인하고 직접 승인한 뒤 Chrome/Edge를 완전히 닫고 서버 주소로 접속합니다. 참가자에게 Java나 서버 앱은 필요 없습니다. 자세한 절차는 [인증서 전용 설치 안내](docs/CERTIFICATE_SETUP_KO.md)를 확인하세요.
+
+## 인증서 포함 참가자 ZIP 저장
+
+최신 관리 앱의 **참가자 ZIP 저장**에서 저장 위치를 고르면 `ClassroomLive-Participant-Setup.zip`을 저장합니다. 해당 서버의 공개 인증서와 도구만 포함하므로 참가자는 ZIP 하나를 받으면 됩니다. 새 서버를 설정하면 새로운 CA가 생기므로 해당 서버에서 ZIP을 저장하세요. 같은 CA를 보존한 업데이트·이전에서는 기존 참가자 ZIP과 등록을 유지할 수 있습니다. 이전 앱의 **인증서만 배포**와 `data/CERTIFICATE_SETUP.zip`도 계속 사용할 수 있습니다.

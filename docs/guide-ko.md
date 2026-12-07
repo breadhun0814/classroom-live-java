@@ -22,13 +22,13 @@ Windows 10/11 x64용 Java 포함 ZIP을 전체 압축 해제하고 ClassroomLive
 
 설정하고 서버 시작을 누릅니다. 방화벽 요청은 사용자가 직접 승인합니다. 바탕화면 Classroom Live 서버 앱이 생성되며 다음부터 CMD 창 없이 서버를 켭니다. 사용 중에는 서버 PC와 관리 앱을 켜 둡니다.
 
-## 4. 인증서 전용팩 배포
+## 4. 인증서 포함 참가자 ZIP 저장
 
-서버 관리 앱의 인증서만 배포를 눌러 data/CERTIFICATE_SETUP.zip만 참가자에게 전달합니다. 접속 주소와 인증서 SHA-256도 별도로 확인해 주세요. 서버별 공개 CA만 담으며 서버 개인 키나 data/tls 전체는 보내지 않습니다. 이전 STUDENT_SETUP.zip도 유지합니다.
+서버 관리 앱의 참가자 ZIP 저장을 눌러 ClassroomLive-Participant-Setup.zip 하나를 저장해 참가자에게 전달합니다. 해당 서버의 공개 CA와 등록 도구가 함께 들어 있습니다. 새 서버를 설정하면 CA가 새로 생기므로 그 서버에서 ZIP을 저장하세요. 같은 CA를 이미 등록했으면 반복 설치하지 않습니다. 이전 앱의 인증서만 배포와 data/CERTIFICATE_SETUP.zip도 계속 사용할 수 있습니다. 전체 data/tls나 개인 키는 보내지 마세요.
 
 ## 5. 참가자 접속 준비
 
-참가자는 CERTIFICATE_SETUP.zip 전체 압축 해제 후 Install-Certificate.vbs를 실행하고 운영자에게 확인한 지문과 비교해 등록을 직접 승인합니다. Chrome/Edge의 모든 창을 닫고 다시 열어 운영자가 알려 준 HTTPS 주소로 접속합니다. 참가자는 Java나 서버 앱을 설치하지 않습니다. 인터넷·도메인·공인 인증서 없는 내부망의 현재 구성에서는 각 Windows 사용자에게 최초 1회 서버 CA 등록이 필요합니다.
+참가자는 서버에서 받은 ClassroomLive-Participant-Setup.zip 또는 CERTIFICATE_SETUP.zip 전체 압축 해제 후 Install-Certificate.vbs를 실행하고 운영자에게 확인한 지문과 비교해 등록을 직접 승인합니다. Chrome/Edge의 모든 창을 닫고 다시 열어 운영자가 알려 준 HTTPS 주소로 접속합니다. 참가자는 Java나 서버 앱을 설치하지 않습니다. 인터넷·도메인·공인 인증서 없는 내부망의 현재 구성에서는 각 Windows 사용자에게 최초 1회 서버 CA 등록이 필요합니다.
 
 ## 6. 가입·방·수업
 
