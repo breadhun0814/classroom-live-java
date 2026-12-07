@@ -1,4 +1,4 @@
-﻿param([string]$ServerAddress,[string]$ExpectedSha256,[switch]$CheckOnly,[switch]$AllowFirstUse,[switch]$PackageCheck)
+﻿param([string]$ServerAddress,[string]$ExpectedSha256,[switch]$CheckOnly,[switch]$AllowFirstUse,[switch]$PackageCheck,[switch]$DiscoverOnly,[string[]]$DiscoveryTargets,[int]$DiscoveryPort=38443,[int]$SearchMilliseconds=3000)
 $ErrorActionPreference='Stop'
 if($PackageCheck) {
  $tokens=$null;$errors=$null
@@ -12,10 +12,81 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
+using System.Net.NetworkInformation;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 namespace ClassroomLive {
  public sealed class CertificateResult { public string Url; public string Sha256; public byte[] Certificate; public bool Pinned; }
+
+ public static class ServerDiscovery {
+  public const int Port=38443;
+  const string Query="CLASSROOMLIVE_DISCOVER_V1 ",Reply="CLASSROOMLIVE_SERVER_V1 ";
+  sealed class Binding : IDisposable {
+   public UdpClient Client; public IPAddress Target; public uint Network,Mask;
+   public void Dispose(){Client.Close();}
+  }
+  static uint Number(IPAddress ip){byte[] b=ip.GetAddressBytes();return ((uint)b[0]<<24)|((uint)b[1]<<16)|((uint)b[2]<<8)|b[3];}
+  static bool Private(IPAddress ip){if(ip.AddressFamily!=AddressFamily.InterNetwork)return false;byte[] b=ip.GetAddressBytes();return b[0]==10 || (b[0]==172 && b[1]>=16 && b[1]<=31) || (b[0]==192 && b[1]==168);}
+  static Binding Open(IPAddress local,IPAddress target,uint mask) {
+   UdpClient client=new UdpClient(new IPEndPoint(local,0));
+   try{client.EnableBroadcast=true;client.Client.Blocking=false;client.Client.ReceiveBufferSize=8192;return new Binding{Client=client,Target=target,Mask=mask,Network=Number(local)&mask};}
+   catch{client.Close();throw;}
+  }
+  public static Task<string[]> SearchAsync(){return Task.Factory.StartNew(()=>Find(null,Port,3000),CancellationToken.None,TaskCreationOptions.None,TaskScheduler.Default);}
+  public static string[] Find(string[] targets,int port,int milliseconds) {
+   if(port<1024 || port>65535 || milliseconds<300 || milliseconds>5000)throw new ArgumentException("검색 범위를 확인하세요.");
+   List<Binding> sockets=new List<Binding>();
+   try {
+    if(targets!=null && targets.Length>0) {
+     if(targets.Length>16)throw new ArgumentException("검색 대상이 너무 많습니다.");
+     foreach(string text in targets){IPAddress target;if(!IPAddress.TryParse(text,out target) || target.AddressFamily!=AddressFamily.InterNetwork || (!Private(target) && !IPAddress.IsLoopback(target)))throw new ArgumentException("내부 IPv4만 검색할 수 있습니다.");
+      Binding binding=Open(IPAddress.Any,target,0xffffffff);binding.Network=Number(target);sockets.Add(binding);
+     }
+    } else {
+     HashSet<string> seen=new HashSet<string>();
+     foreach(NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces()) {
+      if(nic.OperationalStatus!=OperationalStatus.Up || nic.NetworkInterfaceType==NetworkInterfaceType.Loopback || nic.NetworkInterfaceType==NetworkInterfaceType.Tunnel)continue;
+      try { foreach(UnicastIPAddressInformation entry in nic.GetIPProperties().UnicastAddresses) {
+       if(sockets.Count>=16 || !Private(entry.Address) || entry.IPv4Mask==null || !seen.Add(entry.Address.ToString()))continue;
+       uint mask=Number(entry.IPv4Mask),broadcast=Number(entry.Address)|~mask;
+       IPAddress target=new IPAddress(new byte[]{(byte)(broadcast>>24),(byte)(broadcast>>16),(byte)(broadcast>>8),(byte)broadcast});
+       if(!Private(target))continue;
+       try{sockets.Add(Open(entry.Address,target,mask));}catch(SocketException){}
+      }}catch(NetworkInformationException){}
+     }
+    }
+    SortedSet<string> found=new SortedSet<string>(StringComparer.Ordinal);
+    if(sockets.Count==0)return new string[0];
+    string nonce=Guid.NewGuid().ToString("N");byte[] query=System.Text.Encoding.ASCII.GetBytes(Query+nonce);
+    Stopwatch elapsed=Stopwatch.StartNew();long nextSend=0;
+    while(elapsed.ElapsedMilliseconds<milliseconds && found.Count<32) {
+     if(elapsed.ElapsedMilliseconds>=nextSend){foreach(Binding binding in sockets)try{binding.Client.Send(query,query.Length,new IPEndPoint(binding.Target,port));}catch(SocketException){}nextSend=elapsed.ElapsedMilliseconds+900;}
+     foreach(Binding binding in sockets) {
+      for(int count=0;count<128 && elapsed.ElapsedMilliseconds<milliseconds;count++) {
+       try {
+        if(binding.Client.Available==0)break;
+        IPEndPoint peer=new IPEndPoint(IPAddress.Any,0);byte[] bytes=binding.Client.Receive(ref peer);
+        if(bytes.Length>128 || peer.Port!=port || peer.Address.AddressFamily!=AddressFamily.InterNetwork || (Number(peer.Address)&binding.Mask)!=binding.Network)continue;
+        string text=System.Text.Encoding.ASCII.GetString(bytes),prefix=Reply+nonce+" ";
+        if(!text.StartsWith(prefix,StringComparison.Ordinal))continue;
+        string digits=text.Substring(prefix.Length);int https;
+        if(!System.Text.RegularExpressions.Regex.IsMatch(digits,@"\A[0-9]{4,5}\z") || !Int32.TryParse(digits,out https) || https<1024 || https>65535)continue;
+        if(found.Count<32)found.Add("https://"+peer.Address+":"+https+"/");
+       }catch(SocketException){break;}
+      }
+     }
+     Thread.Sleep(15);
+    }
+    string[] result=new string[found.Count];found.CopyTo(result);return result;
+   }finally{foreach(Binding binding in sockets)binding.Dispose();}
+  }
+ }
+
  public static class CertificateDownload {
   public static CertificateResult Fetch(string address,string expected) { return Fetch(address,expected,false); }
   public static CertificateResult Fetch(string address,string expected,bool allowFirstUse) {
@@ -23,7 +94,7 @@ namespace ClassroomLive {
     string bare=address.Trim().TrimEnd('/');address="https://"+bare+(bare.IndexOf(':')<0?":8443":"")+"/";
    }
    Uri uri;
-   if(address==null || address.Length>2048 || !Uri.TryCreate(address.Trim(),UriKind.Absolute,out uri) || uri.Scheme!="https" || uri.HostNameType!=UriHostNameType.IPv4 || uri.UserInfo!="" || uri.AbsolutePath!="/" || uri.Query!="")throw new ArgumentException("서버 앱의 접속정보 복사로 받은 HTTPS 주소를 입력하세요.");
+   if(address==null || address.Length>2048 || !Uri.TryCreate(address.Trim(),UriKind.Absolute,out uri) || uri.Scheme!="https" || uri.HostNameType!=UriHostNameType.IPv4 || uri.UserInfo!="" || uri.AbsolutePath!="/" || uri.Query!="")throw new ArgumentException("서버 IP나 HTTPS 접속 주소를 확인하세요.");
    byte[] ip=IPAddress.Parse(uri.Host).GetAddressBytes();
    if(!(ip[0]==10 || ip[0]==127 || (ip[0]==172 && ip[1]>=16 && ip[1]<=31) || (ip[0]==192 && ip[1]==168)))throw new ArgumentException("내부망 IPv4 서버 주소만 사용할 수 있습니다.");
    string fragment=uri.Fragment;
@@ -82,20 +153,55 @@ namespace ClassroomLive {
 }
 '@
 }
+if($DiscoverOnly) {
+ try { $found=@([ClassroomLive.ServerDiscovery]::Find($DiscoveryTargets,$DiscoveryPort,$SearchMilliseconds)); @{servers=$found;trust_store_changed=$false;authenticated=$false} | ConvertTo-Json -Compress;exit 0 }
+ catch { Write-Output $_.Exception.GetBaseException().Message;exit 1 }
+}
 if($CheckOnly) {
  try { $result=[ClassroomLive.CertificateDownload]::Fetch($ServerAddress,$ExpectedSha256,[bool]$AllowFirstUse); @{url=$result.Url;sha256=$result.Sha256;certificate_bytes=$result.Certificate.Length;independent_pin_verified=$result.Pinned;trust_store_changed=$false} | ConvertTo-Json -Compress;exit 0 }
  catch { Write-Output $_.Exception.GetBaseException().Message;exit 1 }
 }
 Add-Type -AssemblyName System.Windows.Forms
 [Windows.Forms.Application]::EnableVisualStyles()
-$form=New-Object Windows.Forms.Form;$form.Text='Classroom Live · 참가하기';$form.ClientSize=New-Object Drawing.Size(620,300);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
-$intro=New-Object Windows.Forms.Label;$intro.SetBounds(22,18,576,52);$intro.Text="서버 주소만 입력하세요. 인증서는 도구가 직접 준비합니다.`n예: 192.168.0.10 또는 https://192.168.0.10:8443/";$form.Controls.Add($intro)
-$addressBox=New-Object Windows.Forms.TextBox;$addressBox.SetBounds(22,78,576,28);$addressBox.Text=$ServerAddress;$form.Controls.Add($addressBox)
-$pinToggle=New-Object Windows.Forms.CheckBox;$pinToggle.SetBounds(22,119,576,25);$pinToggle.Text='지문을 별도로 받은 경우 추가 확인 (선택)';$pinToggle.Checked=([bool]$ExpectedSha256);$form.Controls.Add($pinToggle)
-$pinBox=New-Object Windows.Forms.TextBox;$pinBox.SetBounds(22,150,576,25);$pinBox.Text=$ExpectedSha256;$pinBox.Visible=$pinToggle.Checked;$form.Controls.Add($pinBox)
+$form=New-Object Windows.Forms.Form;$form.Text='Classroom Live · 참가하기';$form.ClientSize=New-Object Drawing.Size(620,390);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
+$intro=New-Object Windows.Forms.Label;$intro.SetBounds(22,16,576,42);$intro.Text="같은 내부망의 서버를 자동으로 찾습니다.`n찾지 못하면 아래 접속 주소를 직접 입력해도 됩니다.";$form.Controls.Add($intro)
+$serverList=New-Object Windows.Forms.ComboBox;$serverList.SetBounds(22,65,450,28);$serverList.DropDownStyle='DropDownList';$form.Controls.Add($serverList)
+$findButton=New-Object Windows.Forms.Button;$findButton.SetBounds(482,64,116,30);$findButton.Text='다시 찾기';$form.Controls.Add($findButton)
+$addressLabel=New-Object Windows.Forms.Label;$addressLabel.SetBounds(22,105,576,22);$addressLabel.Text='접속 주소 (IP만 입력하면 기본 8443 포트)';$form.Controls.Add($addressLabel)
+$addressBox=New-Object Windows.Forms.TextBox;$addressBox.SetBounds(22,132,576,28);$addressBox.Text=$ServerAddress;$form.Controls.Add($addressBox)
+$pinToggle=New-Object Windows.Forms.CheckBox;$pinToggle.SetBounds(22,174,576,25);$pinToggle.Text='지문을 별도로 받은 경우 추가 확인 (선택)';$pinToggle.Checked=([bool]$ExpectedSha256);$form.Controls.Add($pinToggle)
+$pinBox=New-Object Windows.Forms.TextBox;$pinBox.SetBounds(22,205,576,25);$pinBox.Text=$ExpectedSha256;$pinBox.Visible=$pinToggle.Checked;$form.Controls.Add($pinBox)
 $pinToggle.Add_CheckedChanged({$pinBox.Visible=$pinToggle.Checked})
-$status=New-Object Windows.Forms.Label;$status.SetBounds(22,184,576,53);$status.Text="같은 내부망에서 서버가 켜져 있어야 합니다.`n처음 신뢰할 서버인지 확인하고 등록을 직접 승인합니다.";$form.Controls.Add($status)
-$connect=New-Object Windows.Forms.Button;$connect.SetBounds(22,248,576,36);$connect.Text='참가하기';$form.Controls.Add($connect)
+$status=New-Object Windows.Forms.Label;$status.SetBounds(22,246,576,68);$status.Text="같은 내부망에서 서버가 켜져 있어야 합니다.`n처음 신뢰할 서버인지 확인하고 등록을 직접 승인합니다.";$form.Controls.Add($status)
+$connect=New-Object Windows.Forms.Button;$connect.SetBounds(22,337,576,36);$connect.Text='참가하기';$form.Controls.Add($connect)
+$script:searchTask=$null;$script:updatingSearchList=$false
+$searchTimer=New-Object Windows.Forms.Timer;$searchTimer.Interval=100
+function Start-LanSearch {
+ if($script:searchTask -and -not $script:searchTask.IsCompleted){return}
+ $script:searchOriginalAddress=$addressBox.Text;$script:searchTask=[ClassroomLive.ServerDiscovery]::SearchAsync()
+ $findButton.Enabled=$false;$connect.Enabled=$false;$status.Text='같은 내부망의 실행 중인 서버를 찾고 있습니다… (약 3초)';$searchTimer.Start()
+}
+$searchTimer.Add_Tick({
+ if(-not $script:searchTask -or -not $script:searchTask.IsCompleted){return}
+ $searchTimer.Stop();$findButton.Enabled=$true;$connect.Enabled=$true
+ try {
+  $found=@($script:searchTask.GetAwaiter().GetResult())
+  $script:updatingSearchList=$true;$serverList.Items.Clear()
+  foreach($item in $found){[void]$serverList.Items.Add($item)}
+  $script:updatingSearchList=$false
+  if($found.Count -eq 1) {
+   if($addressBox.Text -ceq $script:searchOriginalAddress){$serverList.SelectedIndex=0;$addressBox.Text=$found[0]}
+   $status.Text='서버 1개를 찾았습니다. 접속 주소를 확인하고 참가하기를 누르세요.'
+  } elseif($found.Count -gt 1) {
+   $serverList.DroppedDown=$true;$status.Text="서버 $($found.Count)개를 찾았습니다. 위 목록에서 접속할 서버를 선택하세요."
+  } else {$status.Text="서버를 찾지 못했습니다. 서버가 켜져 있는지 확인하고 다시 찾거나 주소를 직접 입력하세요.`n서버 앱의 ‘참가자 접속 허용’에서 자동 검색을 허용할 수 있습니다."}
+ } catch {$status.Text='자동 검색을 완료하지 못했습니다. 주소를 직접 입력해 접속할 수 있습니다.'}
+ finally {$script:updatingSearchList=$false}
+})
+$serverList.Add_SelectedIndexChanged({if(-not $script:updatingSearchList -and $serverList.SelectedIndex -ge 0){$addressBox.Text=[string]$serverList.SelectedItem}})
+$findButton.Add_Click({Start-LanSearch})
+$form.Add_Shown({if([string]::IsNullOrWhiteSpace($addressBox.Text)){Start-LanSearch}})
+$form.Add_FormClosed({$searchTimer.Stop();$searchTimer.Dispose()})
 $connect.Add_Click({
  $connect.Enabled=$false;$status.Text='서버에서 인증서를 가져와 유효기간과 HTTPS 연결을 검사하고 있습니다…';$form.Refresh()
  $temporary=$null

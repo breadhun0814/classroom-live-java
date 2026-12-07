@@ -77,8 +77,12 @@ public final class DesktopLauncher {
             if(!Files.isRegularFile(home.resolve(file)))throw new IOException("설정 파일이 일부 없습니다: "+file+"\n기존 data를 삭제하지 말고 백업을 확인하세요.");
     }
     static void startupTasks(Path home,boolean firewall) throws Exception {
+        startupTasks(home,firewall,false);
+    }
+    static void startupTasks(Path home,boolean firewall,boolean firewallOnly) throws Exception {
         List<String> args=new ArrayList<>(List.of("powershell.exe","-NoProfile","-WindowStyle","Hidden","-ExecutionPolicy","Bypass","-File",home.resolve("scripts/desktop-setup.ps1").toString()));
         if(firewall)args.add("-ConfigureFirewall");
+        if(firewallOnly)args.add("-FirewallOnly");
         Process p=new ProcessBuilder(args).directory(home.toFile()).redirectErrorStream(true).start();
         CompletableFuture<String> output=CompletableFuture.supplyAsync(()->{try{return new String(p.getInputStream().readAllBytes(),StandardCharsets.UTF_8);}catch(IOException e){return "";}});
         try {

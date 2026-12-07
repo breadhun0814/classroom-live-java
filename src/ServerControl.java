@@ -36,8 +36,8 @@ public final class ServerControl {
         logs.setEditable(false);logs.setFont(new Font(Font.MONOSPACED,Font.PLAIN,13));logs.setLineWrap(true);logs.setWrapStyleWord(true);content.add(new JScrollPane(logs),BorderLayout.CENTER);
         JPanel bottom=new JPanel(new BorderLayout(6,6)),buttons=new JPanel(new GridLayout(0,4,8,8));
         buttons.add(start);buttons.add(stop);stop.setEnabled(false);
-        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),connection=new JButton("접속정보 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참가자 ZIP 저장");
-        for(JButton b:new JButton[]{open,copy,connection,folder,pack})buttons.add(b);
+        JButton open=new JButton("사이트 열기"),copy=new JButton("주소 복사"),connection=new JButton("접속정보 복사"),folder=new JButton("서버 폴더"),pack=new JButton("참가자 ZIP 저장"),allow=new JButton("참가자 접속 허용");
+        for(JButton b:new JButton[]{open,allow,copy,connection,folder,pack})buttons.add(b);
         bottom.add(buttons,BorderLayout.CENTER);bottom.add(new JLabel("창의 X를 누르면 종료 여부를 확인합니다. 최소화하면 서버는 계속 실행됩니다."),BorderLayout.SOUTH);content.add(bottom,BorderLayout.SOUTH);
         start.addActionListener(e->start());stop.addActionListener(e->confirmStop(false));
         open.setToolTipText("이 PC의 로컬 주소로 접속합니다. 최초 접속에는 참여자 설치팩의 CA 등록이 필요합니다.");
@@ -48,10 +48,15 @@ public final class ServerControl {
         folder.addActionListener(e->desktop(()->Desktop.getDesktop().open(home.toFile())));
         pack.setToolTipText("이 서버의 공개 인증서와 등록 도구가 함께 든 참가자 ZIP을 원하는 곳에 저장합니다.");
         pack.addActionListener(e->desktop(this::saveParticipantPack));
+        allow.setToolTipText("Windows 관리자 승인 후 허용 대역에 HTTPS와 자동 검색 UDP 38443을 허용합니다.");
+        allow.addActionListener(e->{allow.setEnabled(false);append("참가자 접속과 자동 검색을 허용합니다. Windows 관리자 확인 창이 뜨면 직접 승인하세요.");new SwingWorker<Void,Void>(){
+            protected Void doInBackground()throws Exception{DesktopLauncher.startupTasks(home,true,true);return null;}
+            protected void done(){allow.setEnabled(true);try{get();append("참가자 접속과 자동 검색 허용을 완료했습니다.");}catch(Exception error){Throwable cause=error.getCause()==null?error:error.getCause();append("접속 허용을 완료하지 못했습니다: "+cause.getMessage());JOptionPane.showMessageDialog(frame,cause.getMessage(),"참가자 접속 허용 확인",JOptionPane.WARNING_MESSAGE);}}
+        }.execute();});
         frame.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){if(server.isRunning())confirmStop(true);else dispose();}});
         append("계정과 대화, 서버 인증서는 프로그램 폴더의 data에 보관합니다.");
         append("서버 상태와 실행 기록을 이 창에서 확인할 수 있습니다.");
-        append("참가자는 공통 참가자 파일을 실행하고 서버 주소만 입력하면 인증서를 자동으로 받습니다. 최초 신뢰 등록은 참가자가 직접 승인합니다.");
+        append("참가자는 최신 공통 참가자 파일에서 서버를 자동으로 찾을 수 있습니다. 검색이 안 되면 참가자 접속 허용을 누르거나 주소를 직접 입력하세요. 최초 인증서 등록은 참가자가 직접 승인합니다.");
         Runtime.getRuntime().addShutdownHook(new Thread(()->{try{server.closePipe();server.awaitStop(5,TimeUnit.SECONDS);}catch(Exception ignored){}},"control-cleanup"));
         worker.scheduleWithFixedDelay(this::probe,1,2,TimeUnit.SECONDS);
     }

@@ -1,10 +1,12 @@
-﻿param([switch]$ConfigureFirewall,[string]$ShortcutDirectory)
+﻿param([switch]$ConfigureFirewall,[string]$ShortcutDirectory,[switch]$FirewallOnly)
 $ErrorActionPreference = 'Stop'
 try {
  $root = Split-Path $PSScriptRoot -Parent
- if ($ShortcutDirectory) { & (Join-Path $PSScriptRoot 'create-shortcut.ps1') -Quiet -ShortcutDirectory $ShortcutDirectory }
- else { & (Join-Path $PSScriptRoot 'create-shortcut.ps1') -Quiet }
- if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw '바탕화면 바로가기를 만들지 못했습니다.' }
+ if(-not $FirewallOnly){
+  if ($ShortcutDirectory) { & (Join-Path $PSScriptRoot 'create-shortcut.ps1') -Quiet -ShortcutDirectory $ShortcutDirectory }
+  else { & (Join-Path $PSScriptRoot 'create-shortcut.ps1') -Quiet }
+  if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw '바탕화면 바로가기를 만들지 못했습니다.' }
+ }
  if ($ConfigureFirewall) {
   $firewallScript = Join-Path $PSScriptRoot 'firewall.ps1'
   $process = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList @('-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',('"' + $firewallScript + '"'))

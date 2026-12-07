@@ -50,8 +50,16 @@ try {
    $ports = @($rule | Get-NetFirewallPortFilter); $addresses = @($rule | Get-NetFirewallAddressFilter)
    $firewallReady = ($ports.LocalPort -contains [string]$config.port) -and (($ports.Protocol -contains 'TCP') -or ($ports.Protocol -contains '6')) -and ((@($addresses.RemoteAddress | Sort-Object) -join ',') -eq (@($config.allowed_cidrs | Sort-Object) -join ','))
   }
+  if($firewallReady){
+   $discovery=Get-NetFirewallRule -Name 'ClassroomLiveJavaLAN-Discovery' -ErrorAction SilentlyContinue
+   $firewallReady=$false
+   if($discovery -and $discovery.Enabled -eq 'True' -and $discovery.Action -eq 'Allow' -and $discovery.Direction -eq 'Inbound'){
+    $discoveryPorts=@($discovery|Get-NetFirewallPortFilter);$discoveryAddresses=@($discovery|Get-NetFirewallAddressFilter)
+    $firewallReady=($discoveryPorts.LocalPort -contains '38443') -and (($discoveryPorts.Protocol -contains 'UDP') -or ($discoveryPorts.Protocol -contains '17')) -and ((@($discoveryAddresses.RemoteAddress|Sort-Object)-join ',') -eq (@($config.allowed_cidrs|Sort-Object)-join ','))
+   }
+  }
   if (-not $firewallReady) {
-   Write-Host "`n[학생 PC 접속] 설정한 교실 대역에서 TCP $($config.port)만 허용합니다." -ForegroundColor Cyan
+   Write-Host "`n[참가자 PC 접속] 설정한 내부망 대역에서 TCP $($config.port)와 자동 검색 UDP 38443을 허용합니다." -ForegroundColor Cyan
    $answer = Read-Host '방화벽 설정을 요청하려면 1, 지금 건너뛰려면 다른 키를 입력하세요'
    if ($answer -eq '1') {
     try {
@@ -67,7 +75,7 @@ try {
   if ($LASTEXITCODE -ne 0) { Write-Host '바로가기를 만들지 못했습니다. Start-Classroom.cmd는 그대로 사용할 수 있습니다.' -ForegroundColor Yellow }
  }
  Write-Host "`n준비 완료: https://$($config.server_ip):$($config.port)/" -ForegroundColor Green
- Write-Host '학생에게 전달할 파일: data\STUDENT_SETUP.zip (학생 PC에는 Java가 필요 없습니다.)'
+ Write-Host '참가자는 공통 참가자 파일에서 서버를 자동 검색할 수 있습니다. 수동 파일 배포는 관리 앱의 참가자 ZIP 저장을 사용하세요.'
  if (-not $NoLaunch) {
   $argsForGui = @('-Dfile.encoding=UTF-8','--add-modules','jdk.httpserver','-jar',('"' + (Join-Path $root 'ServerControl.jar') + '"'),'--start')
   Start-Process -FilePath $javaInfo.Javaw -WorkingDirectory $root -ArgumentList $argsForGui -WindowStyle Hidden | Out-Null

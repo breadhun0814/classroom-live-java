@@ -40,6 +40,13 @@ public class DesktopLauncherTests {
   int port;try(var socket=new java.net.ServerSocket(0)){port=socket.getLocalPort();}
   DesktopLauncher.setup(home,new DesktopLauncher.Settings("192.168.22.50","192.168.22.0/24",port,"operator","SyntheticPassword-123"));
   DesktopLauncher.checkConfigured(home);
+  Process plan=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",home.resolve("scripts/firewall.ps1").toString(),"-CheckOnly").redirectErrorStream(true).start();
+  String planOutput=new String(plan.getInputStream().readAllBytes(),StandardCharsets.UTF_8);check(plan.waitFor()==0,"read-only firewall plan: "+planOutput);
+  var rules=(List<?>)ClassroomServer.map(ClassroomServer.Json.parse(planOutput.strip())).get("rules");
+  check(rules.size()==2,"HTTPS and discovery rules only");
+  var httpsRule=ClassroomServer.map(rules.get(0));var udpRule=ClassroomServer.map(rules.get(1));
+  check(httpsRule.get("protocol").equals("TCP")&&ClassroomServer.num(httpsRule.get("port"))==port,"configured HTTPS firewall port");
+  check(udpRule.get("protocol").equals("UDP")&&ClassroomServer.num(udpRule.get("port"))==38443&&udpRule.get("remote").equals(List.of("192.168.22.0/24")),"discovery rule restricted to configured LAN");
   var certificate=ClassroomServer.readCert(home.resolve("data/tls/classroom-ca.crt"));String fingerprint=BrowserTrust.fingerprint(certificate);
   check(fingerprint.matches("[A-F0-9]{64}"),"browser certificate fingerprint");
   check(ServerControl.participantConnectionInfo(home).equals("https://192.168.22.50:"+port+"/#ca-sha256="+fingerprint),"participant connection info binds server address and CA pin");

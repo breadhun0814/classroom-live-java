@@ -313,15 +313,21 @@ public class ClassroomServer {
     static Map<String,Object> config(Path dir)throws IOException{Map<String,Object> c=map(readJson(dir.resolve("server.json")));String ip=str(c.get("server_ip"));if(!privateIP(ipv4(ip)))throw new UserError("서버의 실제 교실 IPv4를 입력하세요.");long port=num(c.get("port"));if(port<1024||port>65535)throw new UserError("포트는 1024~65535여야 합니다.");List<?> cidrs=(List<?>)c.get("allowed_cidrs");if(cidrs==null||cidrs.isEmpty())throw new UserError("허용 대역이 필요합니다.");boolean own=false;for(Object n:cidrs)own|=new Network(str(n)).has(ip);if(!own)throw new UserError("서버 IP가 허용 대역 안에 있어야 합니다.");return c;}
     static SSLContext tls(Path dir)throws Exception{char[] pw=Files.readString(dir.resolve("tls/store-password.txt"),StandardCharsets.UTF_8).strip().toCharArray();KeyStore ks=KeyStore.getInstance("PKCS12");try(InputStream in=Files.newInputStream(dir.resolve("tls/server.p12"))){ks.load(in,pw);}KeyManagerFactory km=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());km.init(ks,pw);SSLContext ctx=SSLContext.getInstance("TLS");ctx.init(km.getKeyManagers(),null,null);Arrays.fill(pw,'\0');return ctx;}
     static class Service implements AutoCloseable {
+        LanDiscovery discovery;final int discoveryPort;
         HttpsServer server;ExecutorService pool;Map<String,Object> cfg;Store store;Path dir;List<Network> nets=new ArrayList<>();int port;final byte[] startupScript;
         Service(Map<String,Object> cfg,Store store,Path dir,int port)throws Exception{
+            this(cfg,store,dir,port,LanDiscovery.PORT);
+        }
+        Service(Map<String,Object> cfg,Store store,Path dir,int port,int discoveryPort)throws Exception{
+            this.discoveryPort=discoveryPort;
             this.cfg=cfg;this.store=store;this.dir=dir;store.signupConfigured=yes(cfg.get("signup_enabled"));for(Object n:(List<?>)cfg.get("allowed_cidrs"))nets.add(new Network(str(n)));
             startupScript=loadStartupScript();
             server=HttpsServer.create(new InetSocketAddress("0.0.0.0",port),32);this.port=server.getAddress().getPort();SSLContext ssl=tls(dir);
             server.setHttpsConfigurator(new HttpsConfigurator(ssl){public void configure(HttpsParameters p){SSLParameters params=getSSLContext().getDefaultSSLParameters();params.setProtocols(new String[]{"TLSv1.3","TLSv1.2"});p.setSSLParameters(params);}});
             pool=new ThreadPoolExecutor(8,32,60,TimeUnit.SECONDS,new ArrayBlockingQueue<>(128),new ThreadPoolExecutor.AbortPolicy());server.setExecutor(pool);server.createContext("/",this::handle);
         }
-        void start(){server.start();}public void close(){server.stop(1);pool.shutdownNow();}
+        void start(){server.start();try{discovery=new LanDiscovery(discoveryPort,port,this::allowed);discovery.start();}catch(IOException e){System.err.println("자동 서버 검색을 시작하지 못했습니다. 주소 직접 입력으로 접속할 수 있습니다. UDP "+discoveryPort+": "+e.getMessage());}}
+        public void close(){if(discovery!=null)discovery.close();server.stop(1);pool.shutdownNow();}
         boolean allowed(InetAddress ip){return ip.isLoopbackAddress()||nets.stream().anyMatch(n->n.has(ip.getHostAddress()));}
         String token(HttpExchange e){String h=e.getRequestHeaders().getFirst("Cookie");if(h!=null)for(String item:h.split(";")){String v=item.strip();if(v.startsWith(COOKIE+"="))return v.substring(COOKIE.length()+1);}return "";}
         void output(HttpExchange e,int code,byte[] body,String type,String cookie)throws IOException{Headers h=e.getResponseHeaders();h.set("Content-Type",type);h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");h.set("X-Frame-Options","DENY");h.set("Referrer-Policy","same-origin");h.set("Permissions-Policy","display-capture=(self), camera=(self), microphone=(self)");h.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");if(cookie!=null)h.add("Set-Cookie",COOKIE+"="+cookie+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+(cookie.isEmpty()?0:604800));if(code>=400)h.set("Connection","close");e.sendResponseHeaders(code,body.length);try(OutputStream out=e.getResponseBody()){out.write(body);}}
