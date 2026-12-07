@@ -1,4 +1,4 @@
-﻿param([switch]$CheckOnly, [switch]$Remove, [string]$CertificatePath, [string]$ExpectedSha256, [string]$ServerUrl, [switch]$OpenAfterInstall)
+﻿param([switch]$CheckOnly, [switch]$Remove, [string]$CertificatePath, [string]$ExpectedSha256, [string]$ServerUrl, [switch]$OpenAfterInstall, [switch]$UnverifiedFirstUse)
 $ErrorActionPreference = 'Stop'
 try {
  $manifestPath = Join-Path $PSScriptRoot 'certificate.json'
@@ -39,15 +39,18 @@ try {
  $action = if ($Remove) { '제거' } else { '등록' }
  $address = if ($ServerUrl) { $ServerUrl } elseif ($manifest) { $manifest.url } else { '운영자에게 별도로 받은 내부망 주소를 사용하세요.' }
  $message = "운영자가 제공한 원본과 아래 SHA-256 지문이 같은지 확인하세요.`n`n접속 주소: $address`n인증서 파일: $CertificatePath`n인증서 SHA-256:`n$actual`n`n현재 Windows 사용자 계정의 신뢰할 수 있는 루트 인증서에서 이 CA를 ${action}합니다. 등록하면 이 CA가 발급한 인증서를 신뢰하게 됩니다. 조직 정책으로 제한되면 담당자에게 요청하세요.`n`n서버 앱·Java 설치나 바탕화면 변경은 하지 않습니다.`n${action}할까요?"
+ if($UnverifiedFirstUse) {
+  $message="처음 연결하는 서버의 인증서를 자동으로 가져왔습니다.`n`n접속 주소: $address`nCA SHA-256:`n$actual`n`n운영자에게 별도로 받은 지문과 비교하지 않은 첫 연결입니다. HTTPS 인증서의 연결 관계는 확인했지만, 이 서버가 의도한 운영자의 서버인지는 자동으로 증명하지 못합니다.`n본인이 접속하려는 서버 주소가 맞는지 확인하세요.`n`n승인하면 현재 Windows 사용자 계정에서 이 CA가 발급한 인증서를 신뢰하게 됩니다. Java나 서버 앱은 설치하지 않습니다.`n`n이 서버를 신뢰하고 사이트를 열까요?"
+ }
  $choice = [Windows.Forms.MessageBox]::Show($message, "Classroom Live 인증서만 $action", [Windows.Forms.MessageBoxButtons]::YesNo, [Windows.Forms.MessageBoxIcon]::Warning, [Windows.Forms.MessageBoxDefaultButton]::Button2)
- if ($choice -ne [Windows.Forms.DialogResult]::Yes) { exit 0 }
+ if ($choice -ne [Windows.Forms.DialogResult]::Yes) { if($OpenAfterInstall){exit 2};exit 0 }
  $store = New-Object Security.Cryptography.X509Certificates.X509Store('Root','CurrentUser')
  try {
   $store.Open([Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
   if ($Remove) { foreach ($item in $store.Certificates) { if ($item.RawData.Length -eq $cert.RawData.Length -and [Convert]::ToBase64String($item.RawData) -ceq [Convert]::ToBase64String($cert.RawData)) { $store.Remove($item) } } }
   else { $store.Add($cert) }
  } finally { $store.Close() }
- [Windows.Forms.MessageBox]::Show("인증서 ${action}을 완료했습니다.`nChrome/Edge에 경고가 남으면 모든 창을 닫고 다시 열어 접속하세요.", 'Classroom Live') | Out-Null
+ if(-not $OpenAfterInstall){[Windows.Forms.MessageBox]::Show("인증서 ${action}을 완료했습니다.`nChrome/Edge에 경고가 남으면 모든 창을 닫고 다시 열어 접속하세요.", 'Classroom Live') | Out-Null}
  if ($OpenAfterInstall) { try { Start-Process -FilePath $ServerUrl | Out-Null } catch { [Windows.Forms.MessageBox]::Show("등록은 완료했습니다. 브라우저에서 직접 접속하세요.`n$ServerUrl", 'Classroom Live') | Out-Null } }
 } catch {
  if ($CheckOnly) { Write-Error $_.Exception.Message; exit 1 }

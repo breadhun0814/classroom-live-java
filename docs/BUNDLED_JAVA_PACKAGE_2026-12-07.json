@@ -1,11 +1,13 @@
 {
-  "server_zip_bytes": 44421720,
-  "server_sha256": "980d41070eb02901c1cf2a0aa136375daa3e1997b34c5cf68c8d4cf3de11a904",
-  "participant_zip_bytes": 8173,
-  "participant_sha256": "3148baf00b4e8368f846690f6a58a3e799d49fd3748d770979bfdecde6d57fcd",
+  "server_zip_bytes": 44438587,
+  "server_sha256": "c3f120c74def54eead0dccca97e400d9d64661bacb2103fa3d1e59cdb754bb02",
+  "participant_zip_bytes": 9182,
+  "participant_sha256": "83da1d6e36c8339ed383d2f597d1c0f12f4d96da32f3e65d803612f35de8fca9",
   "windows_x64_gui_exe": true,
   "bundled_java_keytool_licenses": true,
   "contains_user_data_or_ca": false,
+  "participant_single_file_bytes": 62962,
+  "participant_single_file_sha256": "e7a1f0c7229f29d2603b7c0aa898086209c3a8f6b4e8523301987e462500d7c5",
   "participant_tool_contains_java": false,
   "powershell_utf8_bom": true
 }

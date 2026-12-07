@@ -51,7 +51,7 @@ public final class ServerControl {
         frame.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){if(server.isRunning())confirmStop(true);else dispose();}});
         append("계정과 대화, 서버 인증서는 프로그램 폴더의 data에 보관합니다.");
         append("서버 상태와 실행 기록을 이 창에서 확인할 수 있습니다.");
-        append("접속정보 복사 내용을 참가자에게 전달하면 참가자 도구가 인증서를 직접 받습니다. 파일 전달은 참가자 ZIP 저장을 사용하세요.");
+        append("참가자는 공통 참가자 파일을 실행하고 서버 주소만 입력하면 인증서를 자동으로 받습니다. 최초 신뢰 등록은 참가자가 직접 승인합니다.");
         Runtime.getRuntime().addShutdownHook(new Thread(()->{try{server.closePipe();server.awaitStop(5,TimeUnit.SECONDS);}catch(Exception ignored){}},"control-cleanup"));
         worker.scheduleWithFixedDelay(this::probe,1,2,TimeUnit.SECONDS);
     }
