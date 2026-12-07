@@ -1,8 +1,8 @@
 {
-  "server_zip_bytes": 44452834,
-  "server_sha256": "74f942e0a039d9b39aab717e3a7e1ad2cbce92ecd5467fac1b00101b45daa804",
+  "server_zip_bytes": 44469883,
+  "server_sha256": "360d1589947a13a205acd6aefb24f15353cdc3773f3495912bc3cf803c8d5f48",
   "participant_zip_bytes": 11712,
-  "participant_sha256": "5b8925b2de7214c5d1eb74cd0ec488352f80354628850dc0c1c54abb4d73257e",
+  "participant_sha256": "59c4265b1d6c15728fdf7b4df855f4bf1ed3ab74719cceb453d127e59985ec79",
   "windows_x64_gui_exe": true,
   "bundled_java_keytool_licenses": true,
   "contains_user_data_or_ca": false,

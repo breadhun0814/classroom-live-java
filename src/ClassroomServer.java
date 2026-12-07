@@ -50,16 +50,16 @@ public class ClassroomServer {
     static Object readJson(Path p)throws IOException{return Json.parse(Files.readString(p,StandardCharsets.UTF_8));}
 
     static class Store {
-        final Path file;Map<String,Object> data;
+        final Path file;Map<String,Object> data;final RoomFiles files;boolean filesDirty;
         boolean signupConfigured=true;
         final Map<String,Map<String,Object>> sessions=new HashMap<>();
         final Map<String,Map<String,Object>> members=new LinkedHashMap<>();
         final Map<String,Map<String,Object>> shares=new HashMap<>();
         final List<Map<String,Object>> signals=new ArrayList<>();long signalId=0;
-        Store(Path dir)throws IOException{Files.createDirectories(dir);file=dir.resolve("classroom-data.json");if(Files.exists(file)){try{data=map(readJson(file));if(num(data.get("version"))!=1)throw new IOException("지원하지 않는 데이터 버전입니다.");for(String n:List.of("users","rooms","messages","audit"))if(!(data.get(n) instanceof List))throw new IOException("데이터 형식 오류");map(data.get("limits"));}catch(RuntimeException e){throw new IOException("데이터 파일이 손상되었습니다. data를 지우지 말고 백업을 확인하세요.",e);}}else data=obj("version",1,"users",new ArrayList<>(),"rooms",new ArrayList<>(),"messages",new ArrayList<>(),"audit",new ArrayList<>(),"limits",new LinkedHashMap<>(),"messageId",0);}
+        Store(Path dir)throws IOException{Files.createDirectories(dir);file=dir.resolve("classroom-data.json");if(Files.exists(file)){try{data=map(readJson(file));if(num(data.get("version"))!=1)throw new IOException("지원하지 않는 데이터 버전입니다.");for(String n:List.of("users","rooms","messages","audit"))if(!(data.get(n) instanceof List))throw new IOException("데이터 형식 오류");map(data.get("limits"));}catch(RuntimeException e){throw new IOException("데이터 파일이 손상되었습니다. data를 지우지 말고 백업을 확인하세요.",e);}}else data=obj("version",1,"users",new ArrayList<>(),"rooms",new ArrayList<>(),"messages",new ArrayList<>(),"audit",new ArrayList<>(),"limits",new LinkedHashMap<>(),"messageId",0);data.putIfAbsent("files",new ArrayList<>());if(!(data.get("files") instanceof List))throw new IOException("파일 목록 형식 오류");files=new RoomFiles(this,dir);}
         List<Map<String,Object>> list(String name){return rows(data.get(name));}
         Map<String,Object> find(String list,String field,Object value){return this.list(list).stream().filter(r->Objects.equals(r.get(field),value)).findFirst().orElse(null);}
-        void save()throws IOException{writeJson(file,data);}
+        void save()throws IOException{writeJson(file,data);if(filesDirty){files.prune(false);filesDirty=!files.pendingDelete.isEmpty();}}
         void audit(String actor,String action,String target,String room){List<Map<String,Object>> a=list("audit");a.add(obj("actor",actor,"action",action,"target_user",target,"target_room",room,"created",now()));if(a.size()>5000)a.subList(0,a.size()-5000).clear();}
         synchronized void admin(String login,String password)throws IOException{login=ClassroomServer.login(login);password=text(password,12,128,"관리자 비밀번호",false);if(list("users").stream().anyMatch(u->yes(u.get("admin"))))throw new UserError("관리자가 이미 있습니다. 기존 관리자 계정으로 로그인하세요.");if(find("users","login",login)!=null)throw new UserError("이미 사용 중인 아이디입니다.");list("users").add(obj("id",uid(),"login",login,"nickname","관리자","password",hash(password),"admin",true,"suspended",false,"created",now(),"last_login",null));save();}
         synchronized void reset(String login,String password)throws IOException{Map<String,Object> u=find("users","login",ClassroomServer.login(login));if(u==null)throw new UserError("회원을 찾을 수 없습니다.");u.put("password",hash(text(password,8,128,"새 비밀번호",false)));sessions.values().removeIf(s->Objects.equals(s.get("user"),u.get("id")));removeMembers(m->Objects.equals(m.get("user_id"),u.get("id")));save();}
@@ -140,8 +140,8 @@ public class ClassroomServer {
         String memberKey(String room,String client){return room+":"+client;}
         Map<String,Object> requireMember(Map<String,Object> u,String room,String client){if(find("rooms","id",room)==null)throw new UserError("이미 삭제된 방입니다.");Map<String,Object> m=members.get(memberKey(room,client));if(m==null||!Objects.equals(m.get("user_id"),u.get("id"))||num(m.get("seen"))<now()-90000)throw new UserError("방 접속이 만료되었습니다. 비밀번호를 입력해 다시 입장하세요.");return m;}
         void removeMembers(Predicate<Map<String,Object>> filter){List<Map<String,Object>> gone=members.values().stream().filter(filter).toList();for(Map<String,Object> m:gone){String rid=str(m.get("room_id")),cid=str(m.get("client_id"));Map<String,Object> s=shares.get(rid);if(s!=null&&Objects.equals(s.get("client"),cid))shares.remove(rid);signals.removeIf(g->Objects.equals(g.get("room_id"),rid)&&(Objects.equals(g.get("sender"),cid)||Objects.equals(g.get("recipient"),cid)));members.remove(memberKey(rid,cid));}}
-        void deleteRoom(String rid){list("rooms").removeIf(r->Objects.equals(r.get("id"),rid));list("messages").removeIf(r->Objects.equals(r.get("room_id"),rid));removeMembers(m->Objects.equals(m.get("room_id"),rid));shares.remove(rid);signals.removeIf(s->Objects.equals(s.get("room_id"),rid));}
-        Map<String,Object> message(Map<String,Object> m){return obj("id",m.get("id"),"display_name",m.get("display_name"),"body",m.get("body"),"is_code",m.get("is_code"),"reply_to",m.get("reply_to"),"created_at",iso(m.get("created")));}
+        void deleteRoom(String rid){for(var attachment:list("files"))if(Objects.equals(attachment.get("room_id"),rid))files.pendingDelete.add(str(attachment.get("id")));if(list("files").removeIf(f->Objects.equals(f.get("room_id"),rid)))filesDirty=true;list("rooms").removeIf(r->Objects.equals(r.get("id"),rid));list("messages").removeIf(r->Objects.equals(r.get("room_id"),rid));removeMembers(m->Objects.equals(m.get("room_id"),rid));shares.remove(rid);signals.removeIf(s->Objects.equals(s.get("room_id"),rid));}
+        Map<String,Object> message(Map<String,Object> m){return obj("id",m.get("id"),"user_id",m.get("user_id"),"display_name",m.get("display_name"),"body",m.get("body"),"is_code",m.get("is_code"),"reply_to",m.get("reply_to"),"created_at",iso(m.get("created")));}
         Map<String,Object> roomMessage(String roomId,long messageId) {
             if(messageId==0)return null;
             return list("messages").stream().filter(message->Objects.equals(message.get("room_id"),roomId)
@@ -206,9 +206,22 @@ public class ClassroomServer {
                 else{Map<String,Object> p=find("users","id",target);if(p==null)throw new UserError("회원을 찾을 수 없습니다.");if(yes(p.get("admin")))throw new UserError("관리자 계정은 정지하거나 퇴장시킬 수 없습니다.");if(name.equals("live_admin_set_suspension")){if(!(a.get("p_suspended") instanceof Boolean))throw new UserError("이용 상태를 확인하세요.");boolean suspend=yes(a.get("p_suspended"));p.put("suspended",suspend);if(suspend)removeMembers(m->Objects.equals(m.get("user_id"),target));action=suspend?"suspend":"unsuspend";}else{removeMembers(m->Objects.equals(m.get("room_id"),rid)&&Objects.equals(m.get("user_id"),target));action="kick";}}
                 audit(userId,action,target,rid);save();return null;
             }
-            if(!Set.of("live_room_state","live_chat_history","live_search_messages","live_pin_message","live_lock_room","live_share","live_send_signal","live_send_message","live_leave_room").contains(name))throw new UserError("지원하지 않는 요청입니다.");
+            if(!Set.of("live_room_state","live_chat_history","live_search_messages","live_pin_message","live_lock_room","live_share","live_send_signal","live_send_message","live_leave_room","live_delete_message","live_clear_messages","live_delete_file").contains(name))throw new UserError("지원하지 않는 요청입니다.");
             String rid=str(a.get("p_room")),cid=client(a.get("p_client"));Map<String,Object> member=requireMember(u,rid,cid),room=find("rooms","id",rid),share=shares.get(rid);
             switch(name){
+                case "live_delete_file":files.remove(u,rid,str(a.get("p_file")));return null;
+                case "live_delete_message":case "live_clear_messages":{
+                    boolean moderate=Objects.equals(room.get("owner_id"),userId)||yes(u.get("admin"));
+                    Map<String,Object> target=name.equals("live_delete_message")?roomMessage(rid,num(a.get("p_message"))):null;
+                    if(name.equals("live_delete_message")&&target==null)throw new UserError("이미 삭제됐거나 찾을 수 없는 메시지입니다.");
+                    if(name.equals("live_clear_messages")&&!moderate||target!=null&&!moderate&&!Objects.equals(target.get("user_id"),userId))throw new UserError("본인 메시지만 삭제할 수 있습니다. 대화 전체 비우기는 방장·관리자만 가능합니다.");
+                    List<Map<String,Object>> previous=new ArrayList<>(list("messages"));Object oldPin=room.get("pinned_message"),oldRevision=room.get("chat_revision");
+                    if(target==null)list("messages").removeIf(m->Objects.equals(m.get("room_id"),rid));else list("messages").remove(target);
+                    if(target==null||num(room.get("pinned_message"))==num(target.get("id")))room.remove("pinned_message");
+                    room.put("chat_revision",num(oldRevision)+1);
+                    try{save();}catch(IOException error){data.put("messages",previous);if(oldPin!=null)room.put("pinned_message",oldPin);if(oldRevision==null)room.remove("chat_revision");else room.put("chat_revision",oldRevision);throw error;}
+                    return obj("chat_revision",room.get("chat_revision"));
+                }
                 case "live_leave_room":removeMembers(m->Objects.equals(m.get("room_id"),rid)&&Objects.equals(m.get("client_id"),cid));return null;
                 case "live_room_state":{
                     member.put("seen",t);
@@ -219,10 +232,10 @@ public class ClassroomServer {
                     members.values().removeIf(m->num(m.get("seen"))<t-86400000);signals.removeIf(s->num(s.get("created"))<t-600000);
                     if(share!=null){Map<String,Object> source=members.get(memberKey(rid,str(share.get("client"))));if(source==null||num(source.get("seen"))<t-45000){shares.remove(rid);share=null;}}
                     Map<String,Object> pinned=roomMessage(rid,num(room.get("pinned_message")));
-                    Map<String,Object> rs=obj("capacity",ROOM_CAPACITY,"pinned_message",pinned==null?null:message(pinned),"id",rid,"code",room.get("code"),"title",room.get("title"),"owner_id",room.get("owner_id"),"join_locked",yes(room.get("join_locked")),"share_client",share==null?null:share.get("client"),"share_epoch",share==null?null:share.get("epoch"));
+                    Map<String,Object> rs=obj("chat_revision",num(room.get("chat_revision")),"capacity",ROOM_CAPACITY,"pinned_message",pinned==null?null:message(pinned),"id",rid,"code",room.get("code"),"title",room.get("title"),"owner_id",room.get("owner_id"),"join_locked",yes(room.get("join_locked")),"share_client",share==null?null:share.get("client"),"share_epoch",share==null?null:share.get("epoch"));
                     List<Object> ms=new ArrayList<>();for(Map<String,Object> m:members.values())if(Objects.equals(m.get("room_id"),rid)&&num(m.get("seen"))>t-45000)ms.add(obj("client_id",m.get("client_id"),"user_id",m.get("user_id"),"name",m.get("name"),"call_id",m.get("call_id"),"call_camera",yes(m.get("call_camera")),"hand_raised",yes(m.get("hand_raised"))));
-                    long after=Math.max(0,num(a.get("p_after_message"))),afterSignal=Math.max(0,num(a.get("p_after_signal")));List<Map<String,Object>> msgs=list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)&&num(m.get("id"))>after).toList();if(after==0)msgs=msgs.subList(Math.max(0,msgs.size()-100),msgs.size());else msgs=msgs.subList(0,Math.min(100,msgs.size()));List<Object> ss=new ArrayList<>();String epoch=share==null?null:str(share.get("epoch"));for(Map<String,Object> s:signals)if(Objects.equals(s.get("room_id"),rid)&&Objects.equals(s.get("recipient"),cid)&&num(s.get("id"))>afterSignal&&(str(s.get("kind")).startsWith("call-")||Objects.equals(s.get("epoch"),epoch))&&ss.size()<200)ss.add(obj("id",s.get("id"),"sender",s.get("sender"),"epoch",s.get("epoch"),"kind",s.get("kind"),"payload",s.get("payload")));
-                    return obj("room",rs,"members",ms,"messages",msgs.stream().map(this::message).toList(),"signals",ss);
+                    boolean resetMessages=num(a.get("p_chat_revision"))!=num(room.get("chat_revision"));long after=resetMessages?0:Math.max(0,num(a.get("p_after_message"))),afterSignal=Math.max(0,num(a.get("p_after_signal")));List<Map<String,Object>> msgs=list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)&&num(m.get("id"))>after).toList();if(after==0)msgs=msgs.subList(Math.max(0,msgs.size()-100),msgs.size());else msgs=msgs.subList(0,Math.min(100,msgs.size()));List<Object> ss=new ArrayList<>();String epoch=share==null?null:str(share.get("epoch"));for(Map<String,Object> s:signals)if(Objects.equals(s.get("room_id"),rid)&&Objects.equals(s.get("recipient"),cid)&&num(s.get("id"))>afterSignal&&(str(s.get("kind")).startsWith("call-")||Objects.equals(s.get("epoch"),epoch))&&ss.size()<200)ss.add(obj("id",s.get("id"),"sender",s.get("sender"),"epoch",s.get("epoch"),"kind",s.get("kind"),"payload",s.get("payload")));
+                    return obj("room",rs,"members",ms,"messages",msgs.stream().map(this::message).toList(),"reset_messages",resetMessages,"files",files.list(u,rid),"signals",ss);
                 }
                 case "live_lock_room":{
                     if(!Objects.equals(room.get("owner_id"),userId))throw new UserError("방을 만든 사람만 입장을 잠글 수 있습니다.");
@@ -271,7 +284,7 @@ public class ClassroomServer {
                 case "live_send_message":{
                     long reply=num(a.get("p_reply_to"));
                     if(reply!=0&&roomMessage(rid,reply)==null)throw new UserError("답장할 메시지를 찾을 수 없습니다. 답장을 취소한 뒤 다시 보내세요.");
-                    String body=text(a.get("p_body"),1,8000,"메시지",false);if(body.isBlank())throw new UserError("메시지를 입력하세요.");if(list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)&&Objects.equals(m.get("user_id"),userId)&&num(m.get("created"))>t-60000).count()>=30)throw new UserError("메시지는 분당 30개까지 보낼 수 있습니다.");long id=num(data.get("messageId"))+1;data.put("messageId",id);list("messages").add(obj("id",id,"room_id",rid,"user_id",userId,"display_name",member.get("name"),"body",body,"is_code",yes(a.get("p_is_code")),"reply_to",reply==0?null:reply,"created",t));List<Map<String,Object>> ms=list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)).toList();if(ms.size()>1000){long first=num(ms.get(ms.size()-1000).get("id"));list("messages").removeIf(m->Objects.equals(m.get("room_id"),rid)&&num(m.get("id"))<first);if(num(room.get("pinned_message"))<first)room.remove("pinned_message");}save();return null;
+                    String body=text(a.get("p_body"),1,8000,"메시지",false);if(body.isBlank())throw new UserError("메시지를 입력하세요.");if(limited("message:"+rid+":"+userId,30,60000)||list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)&&Objects.equals(m.get("user_id"),userId)&&num(m.get("created"))>t-60000).count()>=30)throw new UserError("메시지는 분당 30개까지 보낼 수 있습니다.");long id=num(data.get("messageId"))+1;data.put("messageId",id);list("messages").add(obj("id",id,"room_id",rid,"user_id",userId,"display_name",member.get("name"),"body",body,"is_code",yes(a.get("p_is_code")),"reply_to",reply==0?null:reply,"created",t));List<Map<String,Object>> ms=list("messages").stream().filter(m->Objects.equals(m.get("room_id"),rid)).toList();if(ms.size()>1000){long first=num(ms.get(ms.size()-1000).get("id"));list("messages").removeIf(m->Objects.equals(m.get("room_id"),rid)&&num(m.get("id"))<first);if(num(room.get("pinned_message"))<first)room.remove("pinned_message");}save();return null;
                 }
                 case "live_send_signal":{
                     String target=client(a.get("p_target")),epoch=str(a.get("p_epoch")),kind=str(a.get("p_kind"));
@@ -291,7 +304,7 @@ public class ClassroomServer {
             }
             throw new UserError("지원하지 않는 요청입니다.");
         }
-        synchronized Path backup(Path dir)throws IOException{save();Path target=dir.resolve("backup-"+java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").format(LocalDateTime.now())+".json");atomic(target,Files.readAllBytes(file));return target;}
+        synchronized Path backup(Path dir)throws IOException{save();Path target=dir.resolve("backup-"+java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").format(LocalDateTime.now())+".json");atomic(target,Files.readAllBytes(file));files.backup(target);return target;}
     }
 
     // Strict bounded-depth JSON codec: no Java object deserialization or third-party library.
@@ -349,14 +362,21 @@ public class ClassroomServer {
             String host=e.getRequestHeaders().getFirst("Host");Set<String> hosts=new HashSet<>();for(String h:List.of(str(cfg.get("server_ip")),"127.0.0.1","localhost")){hosts.add(h+":"+port);if(port==443)hosts.add(h);}if(host==null||!hosts.contains(host)){json(e,403,obj("error","허용되지 않은 서버 주소입니다."),null);return;}
             String path=e.getRequestURI().getPath(),method=e.getRequestMethod();
             if(method.equals("GET")){
+                if(path.equals("/api/files/download")){store.files.download(e,token(e),RoomFiles.query(e));return;}
                 if(path.equals("/api/session")){Store.Auth result=store.auth("session",obj(),token(e),e.getRemoteAddress().getAddress().getHostAddress(),yes(cfg.get("signup_enabled")));json(e,200,result.data(),result.cookie());return;}
                 if(path.equals("/web/startup.js")){output(e,200,startupScript,"text/javascript; charset=utf-8",null);return;}
-                if(path.equals("/api/health")){json(e,200,obj("ok",true,"version","java-lan3","cloud",false),null);return;}
+                if(path.equals("/api/health")){json(e,200,obj("ok",true,"version","java-lan3","build","2026-12-07-workspace","cloud",false),null);return;}
                 String file=null,type="text/html; charset=utf-8";switch(path){case "/":case "/index.html":file="index.html";break;case "/help":file="help.html";break;case "/classroom-ca.crt":output(e,200,Files.readAllBytes(dir.resolve("tls/classroom-ca.crt")),"application/x-x509-ca-cert",null);return;default:if(Set.of("/web/app.js","/web/i18n.js","/web/config.js","/web/local-api.js","/web/style.css","/web/languages.js","/guide.js","/guide.css").contains(path)){file=path.substring(1);type=path.endsWith(".css")?"text/css; charset=utf-8":"text/javascript; charset=utf-8";}}
                 byte[] bytes=file==null?null:asset(file);if(bytes==null)json(e,404,obj("error","파일을 찾을 수 없습니다."),null);else output(e,200,bytes,type,null);return;
             }
             if(!method.equals("POST")){json(e,405,obj("error","지원하지 않는 요청입니다."),null);return;}
             Headers h=e.getRequestHeaders();if(!Objects.equals(h.getFirst("Origin"),"https://"+host)||!Objects.equals(h.getFirst("X-Classroom-Request"),"1")){json(e,403,obj("error","사이트를 새로고침한 뒤 다시 시도하세요."),null);return;}
+            if(path.equals("/api/files/upload")){
+                if(h.containsKey("Transfer-Encoding")||!str(h.getFirst("Content-Type")).equalsIgnoreCase("application/octet-stream"))throw new UserError("파일 전송 형식을 확인하세요.");
+                long size;try{size=Long.parseLong(str(h.getFirst("Content-Length")));}catch(NumberFormatException invalid){size=-1;}
+                if(size<0||size>RoomFiles.MAX_FILE){json(e,413,obj("error","파일은 하나당 20MB까지 보낼 수 있습니다."),null);return;}
+                Map<String,String> params=RoomFiles.query(e);json(e,200,obj("file",store.files.upload(e,token(e),params.get("room"),params.get("client"),size)),null);return;
+            }
             if(h.containsKey("Transfer-Encoding")||!str(h.getFirst("Content-Type")).toLowerCase(Locale.ROOT).startsWith("application/json")){json(e,400,obj("error","JSON 요청이 필요합니다."),null);return;}
             int length;try{length=Integer.parseInt(str(h.getFirst("Content-Length")));}catch(Exception ex){length=0;}if(length<1||length>131072){json(e,413,obj("error","요청이 너무 큽니다."),null);return;}
             byte[] body=e.getRequestBody().readNBytes(length);if(body.length!=length)throw new UserError("전송이 중단되었습니다.");String content=StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).decode(ByteBuffer.wrap(body)).toString();Map<String,Object> a=map(Json.parse(content));

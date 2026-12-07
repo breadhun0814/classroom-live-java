@@ -10,7 +10,7 @@
   const state = { db: null, user: null, room: null, client: sessionStorage.getItem('live-client') || crypto.randomUUID(), generation: 0, epoch: null, publisher: null, stream: null, peers: new Map(), pending: new Map(), message: 0, signal: 0, timer: null, polling: false, signup: false, watchAt: 0, ice: [], iceUntil: 0, pollFailures: 0, shareBusy: false, handRaised: false, signupAllowed: true };
   sessionStorage.setItem('live-client', state.client);
   const notice = (text, error = false) => { if (/Could not find|schema cache/.test(text) && /live_/.test(text)) text='로컬 서버를 최신 버전으로 실행해 주세요.'; ui('notice',text); $('notice').classList.toggle('error', error); $('notice').hidden = !text; };
-  function screen(name) { ['setup','auth','lobby','room','admin','profile'].forEach(id => { $(id).hidden = id !== name; }); }
+  function screen(name) { document.body.classList.toggle('in-room',name==='room'); ['setup','auth','lobby','room','admin','profile'].forEach(id => { $(id).hidden = id !== name; }); }
   async function rpc(name, args = {}) {
     const { data, error } = await state.db.rpc(name, args);
     if (error) throw new Error(error.message || '서버 요청을 완료하지 못했습니다.');
@@ -24,7 +24,7 @@
       e.preventDefault(); const button = e.submitter || (e.currentTarget.tagName === 'BUTTON' ? e.currentTarget : null);
       if (button) button.disabled = true;
       try { await fn(e); } catch (error) { notice(error.message || '요청에 실패했습니다.', true); }
-      finally { if (button) button.disabled = false; }
+      finally { if (button) button.disabled = button.id==='file-send' ? !$('file-input').files.length||Boolean(fileController) : false; }
     });
   }
   function inviteCode() {
@@ -180,7 +180,7 @@
   }
   function updateTabTitle() { document.title=`${tabUnread?'('+tabUnread+') ':''}${state.room?.title?state.room.title+' · ':''}Classroom Live`; }
   function updateUnread() { $('new-messages').hidden=!chatUnread; ui('new-messages',`새 메시지 ${chatUnread}개 · 아래로`); updateTabTitle(); }
-  function stopTracks() { if (state.stream) for (const track of state.stream.getTracks()) { track.onended = null; track.stop(); } state.stream = null; }
+  function stopTracks() { if (state.stream) for (const track of state.stream.getTracks()) { track.onended = null; track.stop(); } state.stream = null;state.appliedShareSettings=null; }
   function closeScreenPip() {
     if (document.pictureInPictureElement === $('screen')) {
       return document.exitPictureInPicture().catch(() => {});
@@ -248,7 +248,8 @@
     }catch{callQualitySelect.value=call.quality;reportCallDevice('통화 화질을 바꾸지 못했습니다. 기존 카메라와 화면 공유는 유지됩니다.');}
     finally{if(call.changing.get('video')===operation)call.changing.delete('video');callQualitySelect.disabled=call.changing.has('video');$('call-confirm').disabled=call.changing.size>0;updateCallControls();}
   }
-  function callTile(name, muted) {
+  const callTiles=new Map();
+  function callTile(name, muted, id) {
     const tile = document.createElement('figure');
     const video = document.createElement('video');
     const label = document.createElement('figcaption');
@@ -256,9 +257,11 @@
     video.playsInline = true;
     video.muted = muted;
     label.textContent = name;
-    tile.append(video, label);
+    const zoom=document.createElement('button');zoom.type='button';setUiElement(zoom,'크게 보기');zoom.disabled=true;zoom.setAttribute('aria-controls','call-focus');zoom.setAttribute('aria-pressed','false');
+    zoom.addEventListener('click',()=>{focusedCallId=id;refreshFocusedCall();$('media-stage').scrollIntoView({block:'nearest'});});
+    tile.dataset.callId=id;tile.append(video,label,zoom);callTiles.set(id,{tile,video,label,zoom});
     $('call-videos').append(tile);
-    return { tile, video, label };
+    return { tile, video, label, zoom };
   }
   function closeCallPeer(id) {
     const peer = call.peers.get(id);
@@ -268,7 +271,7 @@
     peer.pc.onconnectionstatechange = null;
     peer.pc.close();
     peer.video.srcObject = null;
-    peer.tile.remove();
+    peer.tile.remove();callTiles.delete(id);if(focusedCallId===id)clearFocusedCall();
   }
   function updateCallStatus() {
     const peers = [...call.peers.values()];
@@ -284,6 +287,7 @@
     }
   }
   function endCall() {
+    clearFocusedCall();callTiles.clear();
     stopMicCheck();
     stopSpeakerTest();
     call.id = null;
@@ -461,7 +465,7 @@
       return;
     }
     call.id = crypto.randomUUID();
-    call.local = callTile(displayName() + tr(' (나)'), true).video;
+    call.local = callTile(displayName() + tr(' (나)'), true, 'self').video;
     call.local.srcObject = call.stream;
     closeCallSetup();
     $('call-join').hidden = true;
@@ -496,7 +500,7 @@
     if (call.local) call.local.hidden = !camera;
     ui('call-confirm', call.id ? '완료' : camera || callTrack('audio') ? '통화 참여' : '듣기만 참여');
     updateMicCheck();
-    updateCallQualityStatus();
+    updateCallQualityStatus();refreshFocusedCall();
   }
   async function changeCallTrack(kind, enable, useRemembered=true) {
     const stream = call.stream;
@@ -592,7 +596,7 @@
   function createCallPeer(member, epoch) {
     const id = member.client_id;
     const pc = new RTCPeerConnection({ iceServers: [] });
-    const peer = { id, pc, epoch, pendingIce: [], started: Date.now(), ...callTile(member.name, call.mutedPeers.has(id)) };
+    const peer = { id, pc, epoch, pendingIce: [], started: Date.now(), ...callTile(member.name, call.mutedPeers.has(id), id) };
     call.peers.set(id, peer);
     peer.senders = {};
     peer.video.hidden = !member.call_camera;
@@ -624,6 +628,7 @@
     pc.ontrack = ({ track }) => {
       if (call.peers.get(id) !== peer) return;
       remote.addTrack(track);
+      refreshFocusedCall();
       peer.video.play().catch(() => {
         if (call.peers.get(id) === peer) $('call-play').hidden = false;
       });
@@ -687,9 +692,11 @@
         peer.failed = true;
       }
     }
-    if (call.id === pollCallId) {updateCallStatus();updateCallQualityStatus();}
+    if (call.id === pollCallId) {updateCallStatus();updateCallQualityStatus();refreshFocusedCall();}
   }
   function cleanup() {
+    resetRoomFiles();state.chatRevision=0;state.appliedShareSettings=null;$('share-settings-close').disabled=false;
+    if($('share-settings').open)$('share-settings').close();
     $('connection-help').open = false;
     $('manual-diagnostics').hidden = true;
     $('diagnostics-text').value = '';
@@ -792,6 +799,7 @@
       const copy=actionButton(m.is_code?'코드 복사':'메시지 복사',()=>copyMessageText(m.body));copy.className='message-copy';
       const reply=actionButton('답장',()=>{setChatReply(m);$('chat-text').focus();});reply.className='message-copy';
       const actions=document.createElement('div');actions.className='message-actions';actions.append(reply,copy);
+      if(m.user_id===state.user?.id||canModerateChat()){const remove=actionButton('메시지 삭제',()=>deleteChat(m));remove.className='message-copy message-delete';actions.append(remove);}
       if (state.room?.owner_id === state.user?.id) {
         const pin=actionButton('고정',()=>changePinnedMessage(Number(m.id)));pin.className='message-copy';actions.append(pin);
       }
@@ -828,11 +836,13 @@
     $('share').hidden = ours; $('share').disabled = !!state.publisher && !ours;
     $('stop').hidden = !ours; $('share-reduce').hidden = !ours || $('quality-level').value === 'low'; $('watch').hidden = !state.publisher || ours;
     refreshScreenPip();
-    $('resolution').disabled = ours; $('fps').disabled = ours; $('share-mode').disabled = ours; for(const id of ['quality-level','video-codec','preset-text','preset-motion','preset-low'])$(id).disabled=ours;
+    const editing=$('share-settings').open;for(const id of ['resolution','fps','share-mode','quality-level','video-codec','preset-text','preset-motion','preset-low'])$(id).disabled=ours&&!editing;
   }
   async function applyState(data, generation, pollCallId) {
     if (generation !== state.generation || !state.room || state.shareBusy) return;
     ui('connection-status','접속 중'); $('connection-status').classList.remove('offline');
+    if(Number(data.room.chat_revision||0)<Number(state.chatRevision||0))return;
+    if(data.reset_messages)resetVisibleChat();state.chatRevision=Number(data.room.chat_revision||0);
     const changed = data.room.share_epoch !== state.epoch;
     state.room = data.room;
     if (changed) {
@@ -862,7 +872,7 @@
       const el = document.createElement('span'); el.className = 'member' + (m.client_id === state.publisher ? ' sharing' : '') + (m.hand_raised ? ' hand' : '') + (m.call_id ? ' in-call' : '');
       el.textContent = m.name + (m.client_id === state.client ? tr(' (나)') : '') + (m.client_id === state.publisher ? tr(' · 공유 중') : '') + (m.hand_raised ? tr(' · 손듦') : '') + (m.call_id ? ' · ' + tr('통화 참여 중') : '') + (m.user_id===data.room.owner_id ? ' · ' + tr('방장') : ''); $('members').append(el);
     }
-    renderMessages(data.messages); refreshControls();
+    renderMessages(data.messages);renderRoomFiles(data.files||[]);$('clear-chat').hidden=!canModerateChat();refreshControls();
     await applyCall(data, pollCallId);
     for (const signal of data.signals) {
       if (generation !== state.generation) return;
@@ -896,7 +906,7 @@
     const epochAtRequest = state.epoch;
     const pollCallId = call.id;
     try {
-      const data = await rpc('live_room_state', { ...args(), p_after_message: state.message, p_after_signal: state.signal, p_call_id: pollCallId, p_call_camera: Boolean(callTrack("video")), p_hand:state.handRaised });
+      const data = await rpc('live_room_state', { ...args(), p_after_message: state.message, p_chat_revision:state.chatRevision||0, p_after_signal: state.signal, p_call_id: pollCallId, p_call_camera: Boolean(callTrack("video")), p_hand:state.handRaised });
       if (generation !== state.generation) return;
       if (state.pollFailures) notice('연결이 복구되었습니다.'); state.pollFailures = 0;
       // A share start/stop may have completed while this older request was in flight.
@@ -930,7 +940,8 @@
   }
   const sharePreferenceIds = ['resolution','fps','share-mode','quality-level','video-codec'];
   const defaultSharePreferences = Object.fromEntries(sharePreferenceIds.map(id=>[id,$(id).value]));
-  function saveSharePreferences() {
+  function saveSharePreferences(force=false) {
+    if($('share-settings').open&&!force)return;
     const preferences = Object.fromEntries(sharePreferenceIds.map(id=>[id,$(id).value]));
     try { localStorage.setItem('classroom-share-preferences',JSON.stringify(preferences)); } catch {}
   }
@@ -943,17 +954,18 @@
     }
   }
   restoreSharePreferences();
-  sharePreferenceIds.forEach(id=>$(id).addEventListener('change',saveSharePreferences));
+  sharePreferenceIds.forEach(id=>$(id).addEventListener('change',()=>saveSharePreferences()));
   function mediaProfile() {
+    const value=id=>state.stream&&state.appliedShareSettings?state.appliedShareSettings[id]:$(id).value;
     const source=state.stream?.getVideoTracks()[0]?.getSettings() || {};
-    const native=$('resolution').value==='native';
-    const height=native?Number(source.height||1080):Number($('resolution').value);
+    const native=value('resolution')==='native';
+    const height=native?Number(source.height||1080):Number(value('resolution'));
     const width=native?Number(source.width||1920):Math.round(height*(source.width&&source.height?source.width/source.height:16/9));
-    const fps=Number($('fps').value),level=$('quality-level').value;
+    const fps=Number(value('fps')),level=value('quality-level');
     const tier=width*height>2560*1600?3:width*height>1920*1200?2:width*height>1280*800?1:0;
     const rates={low:[2,2,2,2],standard:[6,12,20,32],high:[10,20,32,50],max:[16,32,48,80]};
     const mbps=(rates[level]||rates.high)[tier]*(fps>30&&level!=='low'?1.5:1);
-    return {native,width,height,fps,level,bitrate:mbps*1000000,text:$('share-mode').value!=='motion',codec:$('video-codec').value};
+    return {native,width,height,fps,level,bitrate:mbps*1000000,text:value('share-mode')!=='motion',codec:value('video-codec')};
   }
   function showCaptureStats() {
     if(!state.stream){ui('capture-stats','공유자 설정입니다. 글자 공유에는 원본 해상도 · 30fps · 글자 선명도를 권장합니다.');return;}
@@ -967,7 +979,7 @@
     if(Number(source.width)*Number(source.height)>2560*1600)text+=' · 큰 원본은 PC 부하가 높습니다. 끊기면 1440p 또는 1080p로 낮춰 보세요.';
     ui('capture-stats',text);
   }
-  async function prepareCapture(stream, isCurrent=()=>true) {
+  async function prepareCapture(stream, isCurrent=()=>true, strict=false) {
     const track=stream.getVideoTracks()[0];if(!track)throw new Error('공유할 영상 트랙이 없습니다.');
     state.captureWarning=false;const p=mediaProfile();track.contentHint=p.text?'text':'motion';if(p.text&&track.contentHint!=='text')track.contentHint='detail';
     if(typeof track.applyConstraints==='function'){
@@ -980,7 +992,7 @@
         if(navigator.mediaDevices.getSupportedConstraints?.().resizeMode)constraints.resizeMode={ideal:'none'};
       }else constraints.height={ideal:p.height,max:p.height};
       try{await track.applyConstraints(constraints);}
-      catch{if(isCurrent()){state.captureWarning=true;notice('브라우저가 원본 캡처 설정 일부를 적용하지 못했습니다. 실제 캡처 해상도를 확인하세요.',true);}}
+      catch{if(strict)throw Error('브라우저가 캡처 설정을 적용하지 못했습니다.');if(isCurrent()){state.captureWarning=true;notice('브라우저가 원본 캡처 설정 일부를 적용하지 못했습니다. 실제 캡처 해상도를 확인하세요.',true);}}
     }
   }
   function preferCodec(peer) {
@@ -1173,7 +1185,7 @@
       await loadIce(); const result = await rpc('live_share', { ...roomArgs, p_start: true }); claimed = true;
       if (generation !== state.generation) { await rpc('live_share', { ...roomArgs, p_start: false }); stream.getTracks().forEach(t=>t.stop()); return; }
       for (const id of [...state.peers.keys()]) closePeer(id);
-      state.stream = stream; state.epoch = result.epoch; state.publisher = state.client;
+      state.appliedShareSettings=readShareSettings();state.stream = stream; state.epoch = result.epoch; state.publisher = state.client;
       const track = stream.getVideoTracks()[0];
       track.contentHint = mediaProfile().text ? 'text' : 'motion';
       if (mediaProfile().text && track.contentHint !== 'text') track.contentHint = 'detail';
@@ -1203,7 +1215,7 @@
   let auditRequest=0; let auditOffset=0;
   function dateLabel(value) { return value ? new Date(value).toLocaleString(window.CL_I18N?.language() || 'ko') : '—'; }
   function actionButton(text, handler, danger = false) {
-    const button = document.createElement('button'); setUiElement(button,text); if (danger) button.className = 'danger';
+    const button = document.createElement('button');button.type='button';setUiElement(button,text); if (danger) button.className = 'danger';
     button.addEventListener('click', async () => { button.disabled = true; try { await handler(); } catch (error) { notice(error.message,true); } finally { button.disabled = false; } });
     return button;
   }
@@ -1499,7 +1511,7 @@
     const generation=state.generation;
     if (!stream || state.publisher!==state.client) return;
     const isCurrent=()=>state.generation===generation && state.stream===stream;
-    setLowShareProfile();
+    setLowShareProfile();state.appliedShareSettings=readShareSettings();
     await prepareCapture(stream,isCurrent);
     if (!isCurrent()) return;
     const results=await Promise.all([...state.peers.values()]
@@ -1511,7 +1523,7 @@
       ? '일부 연결에 부하 줄이기 설정을 적용하지 못했습니다. 계속 끊기면 공유를 다시 시작하세요.'
       : '화면 공유를 유지하면서 느린 연결용 설정으로 변경했습니다.',results.includes(false));
   });
-  bind('fullscreen','click', async () => { if ($('video-card').requestFullscreen) await $('video-card').requestFullscreen(); });
+  bind('fullscreen','click', async () => { if ($('media-stage').requestFullscreen) await $('media-stage').requestFullscreen(); });
   bind('exit-fullscreen','click',async()=>{if(document.fullscreenElement)await document.exitFullscreen();});
   function connectionReport(){
     const peerStates = [...call.peers.values()].map(peer=>peer.pc.connectionState);
@@ -1592,8 +1604,8 @@
   $('chat-font').addEventListener('change',()=>{const size=['13','15','18'].includes($('chat-font').value)?$('chat-font').value:'15';$('messages').style.setProperty('--chat-font-size',size+'px');try{localStorage.setItem('classroom-font',size);}catch{}});
   try{const size=localStorage.getItem('classroom-font');if(['13','15','18'].includes(size)){$('chat-font').value=size;$('messages').style.setProperty('--chat-font-size',size+'px');}}catch{}
   bind('older-chat','click',async()=>{
-    const generation=state.generation;const before=cachedMessages.size?Math.min(...cachedMessages.keys()):Number.MAX_SAFE_INTEGER;
-    const data=await rpc('live_chat_history',{...args(),p_before:before});if(generation!==state.generation)return;
+    const generation=state.generation,revision=state.chatRevision;const before=cachedMessages.size?Math.min(...cachedMessages.keys()):Number.MAX_SAFE_INTEGER;
+    const data=await rpc('live_chat_history',{...args(),p_before:before});if(generation!==state.generation||revision!==state.chatRevision)return;
     renderMessages(data,true);if(!data.length)notice('더 이전 대화가 없습니다.');
   });
   let fullSearchVersion = 0;
@@ -1629,7 +1641,7 @@
         label.textContent = message.display_name + ' · ' + dateLabel(message.created_at);
         const body = document.createElement('pre');body.textContent=message.body;
         const copy=actionButton(message.is_code?'코드 복사':'메시지 복사',()=>copyMessageText(message.body,'chat-search-status'));
-        result.append(label,body,copy);
+        result.append(label,body,copy);if(message.user_id===state.user?.id||canModerateChat())result.append(actionButton('메시지 삭제',()=>deleteChat(message),true));
         $('chat-search-results').append(result);
       }
       fullSearchCursor = data.has_more ? Number(data.messages.at(-1).id) : null;
@@ -1834,5 +1846,122 @@
     if (!cfg.useTurnFunction) ui('quality-note','원본 해상도는 선택한 화면의 실제 크기를 사용합니다. 전송 품질은 공유 PC에서 설정하세요. 상한을 높여도 실제 속도·화질은 PC와 네트워크에 따라 달라집니다.');
   }
   window.addEventListener('classroom-language',()=>{renderAuthMode();updateJoinMethod(false);updateUnread();filterChat();if(state.room)updateMediaStats();else if(!$('admin').hidden&&state.isAdmin)loadAdmin().catch(e=>notice(e.message,true));else if(!$('lobby').hidden&&state.user)loadRooms();});
+  // Focusing a person reuses the existing receive stream, muted here to avoid duplicate audio.
+  let focusedCallId=null;
+  function clearFocusedCall(returnFocus=false) {
+    const source=callTiles.get(focusedCallId);focusedCallId=null;
+    $('call-focus').hidden=true;$('call-focus-video').srcObject=null;
+    $('media-stage').classList.remove('has-focus','focus-priority');
+    $('call-focus-size').setAttribute('aria-pressed','false');
+    ui('call-focus-size','선택 영상 더 크게');
+    for(const tile of callTiles.values()){tile.tile.classList.remove('is-focused');tile.zoom.setAttribute('aria-pressed','false');}
+    if(returnFocus&&source?.zoom.isConnected)source.zoom.focus();
+  }
+  function refreshFocusedCall() {
+    for(const [id,tile] of callTiles){
+      const available=!tile.video.hidden&&(tile.video.srcObject?.getVideoTracks?.()||[]).some(t=>t.readyState!=='ended');
+      tile.zoom.disabled=!available;tile.tile.classList.toggle('is-focused',id===focusedCallId);tile.zoom.setAttribute('aria-pressed',String(id===focusedCallId));tile.label.title=tile.label.textContent;
+    }
+    const source=callTiles.get(focusedCallId);if(!source){if(focusedCallId)clearFocusedCall();return;}
+    $('call-focus').hidden=false;$('media-stage').classList.add('has-focus');
+    $('call-focus-name').textContent=source.label.textContent;
+    const video=$('call-focus-video');video.muted=true;
+    if(video.srcObject!==source.video.srcObject){video.srcObject=source.video.srcObject;if(video.srcObject)video.play().catch(()=>{});}
+    video.hidden=source.zoom.disabled;$('call-focus-empty').hidden=!video.hidden;
+  }
+  bind('call-focus-close','click',()=>clearFocusedCall(true));
+  bind('call-focus-size','click',()=>{const large=$('media-stage').classList.toggle('focus-priority');$('call-focus-size').setAttribute('aria-pressed',String(large));ui('call-focus-size',large?'공유 화면 더 크게':'선택 영상 더 크게');});
+
+  const readShareSettings=()=>Object.fromEntries(sharePreferenceIds.map(id=>[id,$(id).value]));
+  let shareDialogBefore=null,shareDialogApplied=false;
+  bind('share-settings-open','click',()=>{
+    if(state.shareBusy)return;
+    shareDialogBefore=readShareSettings();shareDialogApplied=false;
+    ui('share-settings-status','공유 중에도 화질·프레임·전송 품질을 적용할 수 있습니다. 코덱은 다음 공유 연결부터 적용합니다.');
+    $('share-settings').showModal();refreshControls();$('share-mode').focus();
+  });
+  bind('share-settings-close','click',()=>$('share-settings').close());
+  $('share-settings').addEventListener('cancel',event=>{if(state.shareBusy)event.preventDefault();});
+  $('share-settings').addEventListener('close',()=>{
+    if(!shareDialogApplied&&shareDialogBefore)for(const [id,value]of Object.entries(shareDialogBefore))$(id).value=value;
+    shareDialogBefore=null;refreshControls();if(state.room)$('share-settings-open').focus();
+  });
+  bind('share-settings-apply','click',async()=>{
+    if(state.shareBusy)return;
+    const stream=state.stream,generation=state.generation,previous=state.appliedShareSettings&&{...state.appliedShareSettings};
+    const current=()=>generation===state.generation&&state.stream===stream;
+    const chosen=readShareSettings();state.shareBusy=true;$('share-settings-close').disabled=true;
+    try{
+      if(stream&&state.publisher===state.client){
+        state.appliedShareSettings={...chosen,'video-codec':previous?.['video-codec']||chosen['video-codec']};
+        await prepareCapture(stream,current,true);if(!current())return;
+        const results=await Promise.all([...state.peers.values()].filter(p=>p.pc.remoteDescription&&p.pc.signalingState!=='closed').map(configureSender));
+        if(!current())return;if(results.includes(false))throw Error('일부 연결에 설정을 적용하지 못했습니다.');
+      }
+      saveSharePreferences(true);shareDialogApplied=true;$('share-settings').close();showCaptureStats();
+      notice(stream?'화면 공유와 통화를 유지하면서 설정을 적용했습니다. 코덱 변경은 다음 공유부터 적용합니다.':'화면공유 설정을 저장했습니다.');
+    }catch(error){
+      if(current()){
+        state.appliedShareSettings=previous;
+        if(shareDialogBefore)for(const [id,value]of Object.entries(shareDialogBefore))$(id).value=value;
+        if(stream){await prepareCapture(stream,current);await Promise.all([...state.peers.values()].filter(p=>p.pc.remoteDescription&&p.pc.signalingState!=='closed').map(configureSender));}
+        ui('share-settings-status','설정을 적용하지 못했습니다. 기존 설정으로 돌아갑니다. '+error.message);
+      }
+    }finally{if(generation===state.generation){state.shareBusy=false;$('share-settings-close').disabled=false;refreshControls();}}
+  });
+
+  function canModerateChat(){return Boolean(state.isAdmin||state.room?.owner_id===state.user?.id);}
+  function resetVisibleChat(){
+    cachedMessages.clear();$('messages').replaceChildren();state.message=0;chatUnread=0;tabUnread=0;updateUnread();
+    setChatReply(null);renderPinnedMessage(null);resetFullSearch();resetChatExport();
+    for(const id of ['chat-search-dialog','chat-export-dialog','message-copy-dialog'])if($(id).open)$(id).close();
+    $('message-copy-text').value='';
+  }
+  async function deleteChat(message,all=false){
+    if(!state.room||!ask(all?'이 방의 대화 기록을 모두 삭제할까요? 되돌릴 수 없습니다.':'이 메시지를 삭제할까요? 되돌릴 수 없습니다.'))return;
+    const generation=state.generation;
+    const result=await rpc(all?'live_clear_messages':'live_delete_message',{...args(),...(all?{}:{p_message:Number(message.id)})});
+    if(generation!==state.generation)return;
+    state.chatRevision=Math.max(Number(state.chatRevision||0),Number(result.chat_revision));resetVisibleChat();pollCallNow();notice(all?'이 방의 대화를 비웠습니다.':'메시지를 삭제했습니다.');
+  }
+  bind('clear-chat','click',()=>deleteChat(null,true));
+
+  let fileController=null,fileSignature='';
+  const fileSize=bytes=>bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':bytes>=1024?(bytes/1024).toFixed(1)+' KB':bytes+' B';
+  function resetRoomFiles(){fileController?.abort();fileController=null;fileSignature='';$('file-input').value='';$('file-input').disabled=false;$('file-send').disabled=true;$('file-cancel').hidden=true;$('file-status').textContent='';$('file-list').replaceChildren();$('file-count').textContent='0개';}
+  function renderRoomFiles(files){
+    const signature=JSON.stringify(files);if(signature===fileSignature)return;fileSignature=signature;
+    const list=$('file-list');list.replaceChildren();$('file-count').textContent=files.length+'개';
+    for(const file of [...files].reverse()){
+      const row=document.createElement('article');row.className='file-row';row.dataset.fileId=file.id;
+      const info=document.createElement('div');info.className='file-info';const name=document.createElement('strong');name.textContent=file.name;
+      const details=document.createElement('p');details.textContent=[fileSize(Number(file.size)),file.uploader,dateLabel(file.created_at)].join(' · ');info.append(name,details);
+      const actions=document.createElement('div');actions.className='file-actions';const link=document.createElement('a');link.className='file-download';setUiElement(link,'다운로드');link.download=file.name;
+      link.href='/api/files/download?'+new URLSearchParams({room:state.room.id,client:state.client,file:file.id});actions.append(link);
+      if(file.can_delete)actions.append(actionButton('파일 삭제',async()=>{if(!ask('이 파일을 삭제할까요?'))return;const generation=state.generation;await rpc('live_delete_file',{...args(),p_file:file.id});if(generation===state.generation)pollCallNow();},true));
+      row.append(info,actions);list.append(row);
+    }
+    if(!files.length){const empty=document.createElement('p');empty.className='muted';setUiElement(empty,'아직 전송한 파일이 없습니다.');list.append(empty);}
+  }
+  $('file-input').addEventListener('change',()=>{
+    const file=$('file-input').files[0];$('file-send').disabled=!file||Boolean(fileController)||file.size>20*1024*1024;
+    ui('file-status',file?(file.size>20*1024*1024?'파일은 하나당 20MB까지 보낼 수 있습니다.':file.name+' · '+fileSize(file.size)):'');
+  });
+  bind('file-cancel','click',()=>fileController?.abort());
+  bind('file-form','submit',async()=>{
+    const file=$('file-input').files[0];if(!file||!state.room||fileController)return;
+    if(file.size>20*1024*1024)throw Error('파일은 하나당 20MB까지 보낼 수 있습니다.');
+    const generation=state.generation,controller=new AbortController();fileController=controller;
+    const timeout=setTimeout(()=>controller.abort(),120000);
+    $('file-send').disabled=true;$('file-input').disabled=true;$('file-cancel').hidden=false;ui('file-status','파일을 전송하고 있습니다… '+file.name);
+    try{
+      const response=await fetch('/api/files/upload?'+new URLSearchParams({room:state.room.id,client:state.client}),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-Classroom-Request':'1','X-File-Name':encodeURIComponent(file.name)},body:file,signal:controller.signal});
+      const result=await response.json();if(!response.ok||result.error)throw Error(result.error||'파일 전송에 실패했습니다.');
+      if(generation!==state.generation)return;
+      $('file-input').value='';ui('file-status','전송했습니다. 방 참여자가 아래 목록에서 받을 수 있습니다.');pollCallNow();
+    }catch(error){if(generation===state.generation){ui('file-status',controller.signal.aborted?'전송을 중단했습니다. 완료 여부는 아래 목록을 확인하세요.':error.message||'파일을 보내지 못했습니다.');pollCallNow();}}
+    finally{clearTimeout(timeout);if(fileController===controller){fileController=null;$('file-input').disabled=false;$('file-send').disabled=!$('file-input').files.length;$('file-cancel').hidden=true;}}
+  });
+
   init().catch(error => { screen('auth'); notice(error.message, true); });
 })();

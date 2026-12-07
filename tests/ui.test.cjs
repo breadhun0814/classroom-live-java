@@ -8,7 +8,7 @@ async function until(fn){for(let i=0;i<200;i++){if(fn())return;await sleep(20);}
 let base,ca;
 function browser(){
  const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:base,runScripts:'outside-only'});
- const w=dom.window,timers=[],calls=[],capture=[];let cookie='',copied='';
+ const w=dom.window,timers=[],calls=[],capture=[];w.HTMLElement.prototype.scrollIntoView=()=>{};let cookie='',copied='';
  // The DOM test host may omit native dialog methods; browsers supply both.
  if(!w.HTMLDialogElement.prototype.showModal)w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
  if(!w.HTMLDialogElement.prototype.close)w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
@@ -106,7 +106,25 @@ function browser(){
   x.w.failCameraConstraints=false;x.w.failOptionalPreference=true;x.el('call-quality').value='low';x.el('call-quality').dispatchEvent(new x.w.Event('change'));await until(()=>!x.el('call-quality').disabled);
   assert.equal(x.cameraTracks[0].getSettings().height,360);assert.equal(videoSender.params.encodings[0].maxBitrate,600000);assert.equal(videoSender.params.degradationPreference,undefined,'Unsupported optional preference has a fallback');assert.equal(x.audioTracks[0].readyState,'live');
   assert.deepEqual(x.track.getSettings(),shareSettings);assert.deepEqual(sharePeer.params,shareParameters);assert.equal(x.constraints.length,shareConstraintCount,'No screen recapture/reconfiguration during camera changes');assert.equal(x.el('stop').hidden,false);
-  await x.click('call-confirm');await x.click('call-leave');await y.click('call-leave');assert.equal(x.cameraTracks[0].readyState,'ended');assert.equal(x.audioTracks[0].readyState,'ended');assert.equal(sharePeer.connectionState,'connected','Leaving call keeps screen sharing');
+  await x.click('call-confirm');
+  const remoteTile=[...x.el('call-videos').children].find(t=>t.dataset.callId!=='self');
+  assert(remoteTile);remoteTile.querySelector('button').click();
+  assert.equal(x.el('call-focus').hidden,false);assert.equal(x.el('call-focus-video').srcObject,remoteTile.querySelector('video').srcObject);assert.equal(x.el('call-focus-video').muted,true);
+  await x.click('call-focus-size');assert(x.el('media-stage').classList.contains('focus-priority'));
+  const unchangedCamera=x.cameraTracks[0].getSettings(),unchangedCameraParameters=structuredClone(videoSender.params),unchangedScreenStream=x.el('screen').srcObject;
+  await x.click('share-settings-open');assert(x.el('share-settings').open);assert.equal(x.el('fps').disabled,false);
+  x.el('fps').value='15';x.el('resolution').value='1080';x.el('quality-level').value='standard';
+  await x.click('share-settings-apply');await until(()=>!x.el('share-settings').open);
+  assert.equal(x.el('screen').srcObject,unchangedScreenStream);assert.equal(sharePeer.params.encodings[0].maxFramerate,15);assert.deepEqual(x.cameraTracks[0].getSettings(),unchangedCamera);assert.deepEqual(videoSender.params,unchangedCameraParameters);
+  await x.click('share-settings-open');x.w.failConstraints=true;x.el('fps').value='60';await x.click('share-settings-apply');assert(x.el('share-settings').open);assert.equal(x.el('fps').value,'15');assert.match(x.el('share-settings-status').textContent,/적용하지 못했습니다/);x.w.failConstraints=false;await x.click('share-settings-close');
+  y.el('chat-text').value='삭제할 실수 메시지';await y.submit('chat-form');for(let i=0;i<4;i++){await x.tick();await y.tick();}
+  const ownMistake=[...y.el('messages').children].find(t=>t.querySelector('.content')?.textContent==='삭제할 실수 메시지');assert(ownMistake.querySelector('.message-delete'));assert.equal(y.el('clear-chat').hidden,true);
+  ownMistake.querySelector('.message-delete').click();await sleep(100);for(let i=0;i<4;i++){await x.tick();await y.tick();}
+  assert(!x.el('messages').textContent.includes('삭제할 실수 메시지'));assert(!y.el('messages').textContent.includes('삭제할 실수 메시지'));
+  x.w.confirm=()=>false;await x.click('clear-chat');assert(x.el('messages').children.length>0);x.w.confirm=()=>true;await x.click('clear-chat');for(let i=0;i<4;i++){await x.tick();await y.tick();}assert.equal(x.el('messages').children.length,0);assert.equal(y.el('messages').children.length,0);assert.equal(sharePeer.connectionState,'connected');
+  await x.click('call-focus-close');assert.equal(x.el('call-focus').hidden,true);assert.equal(x.el('call-focus-video').srcObject,null);
+  console.log('PASS selected participant focus, enlarged side-by-side stage, muted duplicate display, live screen settings and rollback without camera changes; own-message delete, permission visibility, confirmation cancellation and multi-client clear propagation (simulated media).');
+  await x.click('call-leave');await y.click('call-leave');assert.equal(x.cameraTracks[0].readyState,'ended');assert.equal(x.audioTracks[0].readyState,'ended');assert.equal(sharePeer.connectionState,'connected','Leaving call keeps screen sharing');
   await x.click('stop');await x.tick();await y.tick();
   console.log('PASS simultaneous sharing + camera: default 720p30, 1080p/360p changes, sender limits, rollback, optional preference fallback, microphone lifetime and unchanged screen track/settings/parameters (simulated media).');
   await y.click('leave');await y.click('profile-button');y.el('profile-nickname').value='English Student';await y.submit('profile-form');await until(()=>y.el('account').textContent==='English Student');
